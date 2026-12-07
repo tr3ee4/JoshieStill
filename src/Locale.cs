@@ -81,6 +81,19 @@ namespace JoshieStill
         internal const string Email = "tr3ee4@gmail.com";
         internal static bool Chinese { get { return Preferences.Language == "zh-CN"; } }
         internal static string T(string zh, string en) { return Chinese ? zh : en; }
+        private static readonly string[] ColorsZh =
+        {
+            "珊瑚红", "活力橙", "琥珀黄", "翡翠绿", "清透青", "系统蓝", "鸢尾紫", "炭墨黑", "纯净白"
+        };
+
+        private static readonly string[] ColorsEn =
+        {
+            "Coral Red", "Vibrant Orange", "Amber Yellow", "Jade Green", "Clear Cyan",
+            "System Blue", "Iris Purple", "Charcoal Black", "Pure White"
+        };
+
+        internal static string AnnotationColorName(int index) { return (Chinese ? ColorsZh : ColorsEn)[index]; }
+
         internal static string About { get { return T("关于", "About"); } }
         internal static string Disclaimer { get { return T("免责声明", "Disclaimer"); } }
         internal static string Cancel { get { return T("取消", "Cancel"); } }
