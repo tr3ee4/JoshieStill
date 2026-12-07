@@ -1,0 +1,1198 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace JoshieStill
+{
+    internal enum Tool
+    {
+        Arrow, Rectangle, Ellipse, Pen, Highlight, Text, Badge, Mosaic, Blur, Cover, Crop, Pan
+    }
+
+    internal sealed class Mark
+    {
+        internal Tool Tool;
+        internal Point Start, End;
+        internal Color Color;
+        internal int Size, Number, BrushRadius;
+        internal List<Point> Points;
+        internal string Text;
+        internal Rectangle Area { get { return Imaging.RectangleFrom(Start, End, true); } }
+
+        internal void Apply(Bitmap bitmap, Bitmap effect = null)
+        {
+            if (!EffectPaint.Applies(Tool))
+            {
+                using (Graphics graphics = Graphics.FromImage(bitmap)) Draw(graphics, false);
+                return;
+            }
+            if (effect != null)
+            {
+                using (Graphics graphics = Graphics.FromImage(bitmap)) EffectPaint.Draw(graphics, effect, this);
+                return;
+            }
+            using (Bitmap temp = EffectPaint.Prepare(bitmap, Tool, Size, CancellationToken.None))
+            using (Graphics graphics = Graphics.FromImage(bitmap)) EffectPaint.Draw(graphics, temp, this);
+        }
+
+        internal void Draw(Graphics graphics, bool preview)
+        {
+            Rectangle area = Area;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            if (Tool == Tool.Mosaic || Tool == Tool.Blur || Tool == Tool.Crop)
+            {
+                if (!preview) return;
+                using (var pen = new Pen(Color.FromArgb(20, 217, 189), 2) { DashStyle = DashStyle.Dash })
+                using (var fill = new SolidBrush(System.Drawing.Color.FromArgb(58, 0, 141, 127)))
+                {
+                    graphics.FillRectangle(fill, area);
+                    graphics.DrawRectangle(pen, area);
+                }
+                return;
+            }
+
+            if (Tool == Tool.Cover)
+            {
+                using (var brush = new SolidBrush(System.Drawing.Color.Black)) graphics.FillRectangle(brush, area);
+                return;
+            }
+            if (Tool == Tool.Text)
+            {
+                if (String.IsNullOrEmpty(Text)) return;
+                using (var font = new Font("Microsoft YaHei UI", Size, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var brush = new SolidBrush(Color))
+                using (var format = StringFormat.GenericTypographic)
+                {
+                    graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    graphics.DrawString(Text, font, brush, Start, format);
+                }
+                return;
+            }
+            if (Tool == Tool.Badge)
+            {
+                string text = Number.ToString();
+                using (var font = new Font("Microsoft YaHei UI", Size / 2F, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var brush = new SolidBrush(Color))
+                using (var fill = new SolidBrush(Color.GetBrightness() >= 0.62F ? System.Drawing.Color.Black : System.Drawing.Color.White))
+                using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    float diameter = Math.Max(Size, graphics.MeasureString(text, font).Width + 6);
+                    var circle = new RectangleF(Start.X - diameter / 2, Start.Y - diameter / 2, diameter, diameter);
+                    graphics.FillEllipse(brush, circle);
+                    graphics.DrawString(text, font, fill, circle, format);
+                }
+                return;
+            }
+
+            bool highlighting = Tool == Tool.Highlight;
+            Color stroke = highlighting ? System.Drawing.Color.FromArgb(108, Color) : Color;
+            using (var pen = new Pen(stroke, Size) { StartCap = LineCap.Round,
+                EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            {
+                switch (Tool)
+                {
+                    case Tool.Arrow:
+                        DrawArrow(graphics, pen, Size);
+                        break;
+                    case Tool.Rectangle:
+                        graphics.DrawRectangle(pen, area.X, area.Y, area.Width - 1, area.Height - 1);
+                        break;
+                    case Tool.Ellipse:
+                        graphics.DrawEllipse(pen, area.X, area.Y, area.Width - 1, area.Height - 1);
+                        break;
+                    case Tool.Pen:
+                    case Tool.Highlight:
+                        if (Points != null && Points.Count > 1)
+                            graphics.DrawLines(pen, Points.ToArray());
+                        else
+                            using (var dot = new SolidBrush(stroke))
+                                graphics.FillEllipse(dot, Start.X - Size / 2F, Start.Y - Size / 2F, Size, Size);
+                        break;
+                }
+            }
+        }
+
+        private void DrawArrow(Graphics graphics, Pen pen, int width)
+        {
+            int dx = End.X - Start.X, dy = End.Y - Start.Y;
+            double length = Math.Sqrt((double)dx * dx + (double)dy * dy);
+            if (length < 1) return;
+            double head = Math.Min(length, Math.Max(10, width * 4.2));
+            double ux = dx / length, uy = dy / length;
+            double bx = End.X - head * ux, by = End.Y - head * uy;
+            double wing = head * 0.42;
+            float neck = (float)(head * 0.7);
+            graphics.DrawLine(pen, Start, new PointF(End.X - neck * (float)ux, End.Y - neck * (float)uy));
+            using (var brush = new SolidBrush(Color))
+                graphics.FillPolygon(brush, new[] { new PointF(End.X, End.Y),
+                    new PointF((float)(bx - wing * uy), (float)(by + wing * ux)),
+                    new PointF((float)(bx + wing * uy), (float)(by - wing * ux)) });
+        }
+    }
+
+    internal sealed class ImageDocument : IDisposable
+    {
+        private readonly Bitmap original;
+        private readonly List<Mark> history = new List<Mark>();
+        private int position;
+        internal Bitmap Current { get; private set; }
+        internal bool CanUndo { get { return position > 0; } }
+        internal bool CanRedo { get { return position < history.Count; } }
+        internal int NextBadge
+        {
+            get
+            {
+                int count = 1;
+                for (int index = 0; index < position; index++)
+                    if (history[index].Tool == Tool.Badge) count++;
+                return count;
+            }
+        }
+
+        internal ImageDocument(Bitmap source) { Current = original = source; }
+
+        internal void Add(Mark mark, Bitmap effect = null)
+        {
+            Bitmap next = Render(mark, Current, effect);
+            if (position < history.Count) history.RemoveRange(position, history.Count - position);
+            history.Add(mark);
+            position++;
+            SetCurrent(next);
+        }
+
+        internal void Move(int offset)
+        {
+            int target = position + offset;
+            if (target < 0 || target > history.Count) return;
+            if (offset == 1)
+            {
+                Bitmap result = Render(history[position], Current);
+                position = target;
+                SetCurrent(result);
+                return;
+            }
+            Bitmap image = original;
+            try
+            {
+                for (int i = 0; i < target; i++)
+                {
+                    Bitmap next;
+                    if (i > 0 && history[i].Tool != Tool.Crop)
+                    {
+                        history[i].Apply(image);
+                        continue;
+                    }
+                    next = Render(history[i], image);
+                    if (image != original) image.Dispose();
+                    image = next;
+                }
+            }
+            catch
+            {
+                if (image != original) image.Dispose();
+                throw;
+            }
+            position = target;
+            SetCurrent(image);
+        }
+
+        private static Bitmap Render(Mark mark, Bitmap basis, Bitmap effect = null)
+        {
+            if (mark.Tool == Tool.Crop)
+                return Imaging.Cut(basis, Rectangle.Intersect(mark.Area, new Rectangle(Point.Empty, basis.Size)));
+            Bitmap next = Imaging.Cut(basis, new Rectangle(Point.Empty, basis.Size));
+            try { mark.Apply(next, effect); return next; }
+            catch { next.Dispose(); throw; }
+        }
+
+        private void SetCurrent(Bitmap next)
+        {
+            if (Current != original) Current.Dispose();
+            Current = next;
+        }
+
+        public void Dispose()
+        {
+            if (Current != original) Current.Dispose();
+            original.Dispose();
+        }
+    }
+
+    internal sealed class Editor : Form
+    {
+        private static readonly Tool[] Tools =
+        {
+            Tool.Arrow, Tool.Rectangle, Tool.Ellipse, Tool.Pen, Tool.Highlight, Tool.Text,
+            Tool.Badge, Tool.Mosaic, Tool.Blur, Tool.Cover, Tool.Crop, Tool.Pan
+        };
+        private static readonly string[] NamesZh =
+            { "箭头", "矩形", "椭圆", "画笔", "高亮", "文字", "序号", "马赛克", "模糊", "遮挡", "裁剪", "平移" };
+        private static readonly string[] NamesEn =
+            { "Arrow", "Rectangle", "Ellipse", "Pen", "Highlight", "Text", "Number", "Pixelate", "Blur", "Redact", "Crop", "Pan" };
+        private static readonly string[] HintsZh =
+            { "拖动鼠标画箭头", "拖动鼠标画矩形", "拖动鼠标画椭圆", "按住鼠标绘制", "拖动鼠标高亮内容", "点击图片并输入文本",
+            "点击图片放置连续序号", "框选区域应用马赛克", "框选区域应用模糊", "框选区域，用纯黑覆盖敏感信息", "拖动框选要保留的区域", "按住鼠标拖动查看图片" };
+        private static readonly string[] HintsEn =
+            { "Drag to draw an arrow", "Drag to draw a rectangle", "Drag to draw an ellipse", "Drag to draw freehand", "Drag to highlight", "Click the image and enter text",
+            "Click to place a number", "Select an area to pixelate", "Select an area to blur", "Select an area to cover in solid black", "Drag around the area to keep", "Drag to move around the image" };
+        private static readonly Color[] Colors = {
+            Color.FromArgb(224, 42, 61), Color.FromArgb(245, 194, 26), Color.FromArgb(0, 159, 112),
+            Color.FromArgb(31, 101, 225), Color.FromArgb(31, 37, 42), Color.White
+        };
+        private readonly ImageDocument document;
+        private readonly Action<bool, Form> capture;
+        private readonly Action<Form> openImage;
+        private readonly Panel viewport;
+        private readonly ImageView canvas;
+        private readonly Label toolStatus, dimensions, zoomLabel, optionsLabel;
+        private readonly GlassSlider sizeChoice, brushSize;
+        private readonly GlassButton rectMode, brushMode, applyEffect, cancelEffect;
+        private readonly FlowLayoutPanel effectsRow, detailRow;
+        private readonly EffectCache cache = new EffectCache();
+        private bool usesBrush, shiftDown;
+        private Mark effectSelection;
+        private int effectHandle = -1;
+        private Rectangle adjustmentStart;
+        private Point adjustmentPoint;
+        private readonly FlowLayoutPanel colorRow, sizeRow;
+        private readonly GlassButton undo, redo;
+        private readonly GlassButton[] toolButtons;
+        private readonly GlassHints tips = new GlassHints();
+        private readonly Action<Bitmap> pin;
+        private Func<string> status;
+        private bool cleanedUp;
+        private readonly Dictionary<Tool, int> selectedSizes = new Dictionary<Tool, int>();
+        private Tool currentTool = Tool.Arrow;
+        private Color currentColor = Colors[0];
+        private Color highlightColor = Colors[1];
+        private float scale = 1;
+        private bool fitting = true, updating, panning;
+        private Point panPoint, panScroll;
+        private Point imageOrigin;
+        private Mark pending;
+
+        internal Editor(Bitmap image, Icon icon, Action<bool, Form> capture, Action<Form> openImage, Action<Bitmap> pin, Action pinClipboard, Hotkeys hotkeys)
+        {
+            this.capture = capture;
+            this.openImage = openImage;
+            this.pin = pin;
+            DoubleBuffered = true;
+            document = new ImageDocument(image);
+            Text = L.Brand;
+            Icon = icon;
+            Font = Look.Body;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = Look.Paper;
+            ForeColor = Look.Ink;
+            StartPosition = FormStartPosition.CenterScreen;
+            Rectangle screen = Screen.FromPoint(Cursor.Position).WorkingArea;
+            ClientSize = new Size(Math.Min(1130, screen.Width - 85), Math.Min(770, screen.Height - 85));
+            MinimumSize = new Size(690, 435);
+
+            var layout = new BufferedTable { ColumnCount = 1, RowCount = 5, Dock = DockStyle.Fill,
+                Margin = new Padding(0) };
+            for (int i = 0; i < 3; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            var header = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, AutoSize = true,
+                Dock = DockStyle.Fill, BackColor = Look.Background, Margin = new Padding(0), Padding = new Padding(10, 8, 10, 7) };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            var fileActions = Look.Row(false);
+            AddAction(fileActions, () => L.T("新截图", "New Capture"), () => capture(false, this), () => Badge(hotkeys, ShortcutAction.Region, "Ctrl+N"), false);
+            AddAction(fileActions, () => L.T("长截图", "Scroll Capture"), () => capture(true, this), () => Badge(hotkeys, ShortcutAction.Scroll, "Ctrl+L"), false);
+            AddAction(fileActions, () => L.Open, () => openImage(this), "Ctrl+O", false);
+            var exportActions = Look.Row(true);
+            AddAction(exportActions, () => L.T("保存", "Save"), Save, "Ctrl+S", true);
+            AddAction(exportActions, () => L.T("复制", "Copy"), Copy, "Ctrl+C", false);
+            AddAction(exportActions, () => L.T("贴到桌面", "Pin to Desktop"), Pin, "Ctrl+D", false);
+            AddAction(exportActions, () => L.T("剪贴板贴图", "Pin Clipboard"), pinClipboard, () => hotkeys.Label(ShortcutAction.ClipboardPin), false);
+            header.Controls.Add(fileActions, 0, 0);
+            header.Controls.Add(exportActions, 1, 0);
+            layout.Controls.Add(header, 0, 0);
+
+            var toolbar = new EditorToolbar {
+                AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill,
+                Margin = new Padding(10, 1, 10, 1), Padding = new Padding(8, 5, 8, 5), WrapContents = true
+            };
+            toolButtons = new GlassButton[Tools.Length];
+            for (int i = 0; i < Tools.Length; i++)
+            {
+                int index = i;
+                Tool tool = Tools[i];
+                GlassButton button = IconButton(tool.ToString(), () => (L.Chinese ? NamesZh : NamesEn)[index],
+                    () => SelectTool(tool));
+                tips.Add(button, () => Hint(tool));
+                toolbar.Controls.Add(button);
+                toolButtons[i] = button;
+            }
+            undo = IconButton("Undo", () => L.T("撤销", "Undo"), () => MoveHistory(-1));
+            redo = IconButton("Redo", () => L.T("重做", "Redo"), () => MoveHistory(1));
+            undo.Margin = new Padding(10, 1, 2, 1);
+            tips.Add(undo, () => undo.AccessibleName, "Ctrl+Z");
+            tips.Add(redo, () => redo.AccessibleName, "Ctrl+Y");
+            toolbar.Controls.Add(undo);
+            toolbar.Controls.Add(redo);
+            layout.Controls.Add(toolbar, 0, 1);
+
+            var options = Look.Row(false);
+            options.Padding = new Padding(12, 3, 9, 7);
+            options.MinimumSize = new Size(0, 42);
+            options.WrapContents = true;
+            colorRow = Look.Row(false);
+            colorRow.Dock = DockStyle.None;
+            colorRow.Margin = new Padding(0, 1, 12, 0);
+            var swatchesZh = new[] { "红色", "黄色", "绿色", "蓝色", "黑色", "白色" };
+            var swatchesEn = new[] { "Red", "Yellow", "Green", "Blue", "Black", "White" };
+            for (int i = 0; i < Colors.Length; i++)
+            {
+                int index = i;
+                Color color = Colors[i];
+                var swatch = new GlassButton { Size = new Size(25, 25), Swatch = color,
+                    Margin = new Padding(1, 2, 3, 0) };
+                Look.Bind(swatch, delegate { swatch.AccessibleName = (L.Chinese ? swatchesZh : swatchesEn)[index]; });
+                tips.Add(swatch, () => swatch.AccessibleName);
+                swatch.Click += delegate {
+                    if (currentTool == Tool.Highlight) highlightColor = color;
+                    else currentColor = color;
+                    RefreshColors();
+                };
+                colorRow.Controls.Add(swatch);
+            }
+            sizeRow = Look.Row(false);
+            sizeRow.Dock = DockStyle.None;
+            optionsLabel = Look.Label("线宽", Look.Body, Look.Muted);
+            optionsLabel.Margin = new Padding(0, 4, 6, 0);
+            sizeRow.Controls.Add(optionsLabel);
+            sizeChoice = new GlassSlider();
+            Look.Bind(sizeChoice, delegate { sizeChoice.AccessibleName = L.T("工具尺寸或强度", "Tool size or intensity"); });
+            sizeChoice.Changed += delegate {
+                if (updating) return;
+                selectedSizes[currentTool] = sizeChoice.Value;
+                if (pending != null) pending.Size = sizeChoice.Value;
+                if (effectSelection != null) effectSelection.Size = sizeChoice.Value;
+                RequestEffect();
+            };
+            sizeRow.Controls.Add(sizeChoice);
+            effectsRow = Look.Row(false);
+            effectsRow.Dock = DockStyle.None;
+            rectMode = Look.Button(() => L.T("矩形", "Rect"), delegate { SetBrush(false); }, false);
+            brushMode = Look.Button(() => L.T("画笔", "Brush"), delegate { SetBrush(true); }, false);
+            rectMode.Segment = brushMode.Segment = true;
+            effectsRow.Controls.Add(rectMode);
+            effectsRow.Controls.Add(brushMode);
+            tips.Add(rectMode, () => L.T("框选区域后可微调", "Adjust the rectangle before applying"), "Shift");
+            tips.Add(brushMode, () => L.T("涂抹应用效果", "Paint the effect"), "Shift");
+            brushSize = new GlassSlider();
+            brushSize.Configure(3, 180, 25);
+            Look.Bind(brushSize, delegate { brushSize.AccessibleName = L.T("画笔半径", "Brush radius"); });
+            brushSize.Changed += delegate {
+                if (pending != null && pending.BrushRadius > 0) pending.BrushRadius = brushSize.Value;
+                UpdateBrushCursor();
+            };
+            effectsRow.Controls.Add(brushSize);
+            tips.Add(brushSize, () => brushSize.AccessibleName, "[ / ]");
+            detailRow = Look.Row(false);
+            detailRow.Dock = DockStyle.None;
+            applyEffect = Look.Button(() => L.T("应用", "Apply"), delegate { CommitEffect(); }, true);
+            cancelEffect = Look.Button(() => L.Cancel, delegate { CancelDraft(); }, false);
+            detailRow.Controls.Add(applyEffect);
+            detailRow.Controls.Add(cancelEffect);
+            options.Controls.Add(colorRow);
+            options.Controls.Add(sizeRow);
+            options.Controls.Add(effectsRow);
+            options.Controls.Add(detailRow);
+            layout.Controls.Add(options, 0, 2);
+
+            viewport = new BufferedPanel { AutoScroll = true, TabStop = true, BackColor = Look.Canvas,
+                Dock = DockStyle.Fill, Margin = new Padding(0) };
+            canvas = new ImageView(document) { TabStop = false, Cursor = Cursors.Cross };
+            canvas.MouseDown += CanvasDown;
+            canvas.MouseMove += CanvasMove;
+            canvas.MouseUp += CanvasUp;
+            canvas.MouseLeave += delegate { canvas.BrushPointer = null; canvas.Invalidate(); };
+            canvas.MouseDoubleClick += delegate(object sender, MouseEventArgs e) {
+                if (e.Button == MouseButtons.Left && effectSelection != null && effectSelection.Area.Contains(ToImage(e.Location))) CommitEffect();
+            };
+            canvas.MouseCaptureChanged += delegate {
+                if (!canvas.Capture) effectHandle = -1;
+                if (!canvas.Capture && (pending != null || panning))
+                {
+                    pending = null; panning = false;
+                    canvas.Preview = effectSelection;
+                    canvas.Cursor = currentTool == Tool.Pan ? Cursors.Hand : Cursors.Cross;
+                    canvas.Invalidate();
+                }
+            };
+            viewport.Controls.Add(canvas);
+            viewport.Resize += delegate { if (Visible) Reflow(null); };
+            layout.Controls.Add(viewport, 0, 3);
+
+            var footer = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, Dock = DockStyle.Fill,
+                AutoSize = true, Margin = new Padding(0), Padding = new Padding(10, 4, 8, 4) };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            toolStatus = Look.Label("", Look.Small, Look.Muted);
+            toolStatus.Anchor = AnchorStyles.Left;
+            toolStatus.AutoEllipsis = true;
+            toolStatus.AutoSize = false;
+            toolStatus.Dock = DockStyle.Fill;
+            toolStatus.TextAlign = ContentAlignment.MiddleLeft;
+            footer.Controls.Add(toolStatus, 0, 0);
+            var zoom = Look.Row(true);
+            Button fit = Look.Button(() => L.T("适合窗口", "Fit"), delegate { Fit(); }, false);
+            Button plus = Look.Button("+", delegate { Zoom(1.25F, null); }, false);
+            Button minus = Look.Button("−", delegate { Zoom(0.8F, null); }, false);
+            plus.Padding = minus.Padding = new Padding(3, 1, 3, 1);
+            Look.Bind(plus, delegate { plus.AccessibleName = L.T("放大", "Zoom in"); });
+            Look.Bind(minus, delegate { minus.AccessibleName = L.T("缩小", "Zoom out"); });
+            tips.Add(fit, () => fit.Text, "Ctrl+0");
+            zoomLabel = Look.Label("100%", Look.Small, Look.Ink);
+            dimensions = Look.Label("", Look.Small, Look.Muted);
+            zoomLabel.Margin = new Padding(8, 7, 8, 0);
+            dimensions.Margin = new Padding(8, 7, 12, 0);
+            zoom.Controls.Add(fit);
+            zoom.Controls.Add(plus);
+            zoom.Controls.Add(zoomLabel);
+            zoom.Controls.Add(minus);
+            zoom.Controls.Add(dimensions);
+            footer.Controls.Add(zoom, 1, 0);
+            layout.Controls.Add(footer, 0, 4);
+
+            Controls.Add(layout);
+            KeyPreview = true;
+            cache.Updated += delegate {
+                if (cleanedUp) return;
+                canvas.Effect = cache.Image;
+                applyEffect.Enabled = cache.Image != null;
+                canvas.Invalidate();
+            };
+            cache.Failed += error => Look.Error(this, L.T("无法准备效果预览", "Could not prepare the effect preview"), error);
+            SelectTool(currentTool);
+            UpdateDocumentStatus();
+            Look.Bind(this, delegate { RefreshAppearance(); });
+            DpiChanged += delegate { BeginInvoke((MethodInvoker)delegate { if (!IsDisposed) RefreshAppearance(); }); };
+        }
+
+        private static string Badge(Hotkeys hotkeys, ShortcutAction action, string local)
+        {
+            string global = hotkeys.Label(action);
+            return String.IsNullOrEmpty(global) ? local : local + "  ·  " + global;
+        }
+
+        private void AddAction(FlowLayoutPanel row, Func<string> label, Action action, string key, bool primary)
+        {
+            AddAction(row, label, action, () => key, primary);
+        }
+
+        private void AddAction(FlowLayoutPanel row, Func<string> label, Action action, Func<string> key, bool primary)
+        {
+            var button = Look.Button(label, delegate { action(); }, primary);
+            tips.Add(button, label, key);
+            row.Controls.Add(button);
+        }
+
+        private static GlassButton IconButton(string glyph, Func<string> label, Action action)
+        {
+            var button = Look.Button("", delegate { action(); }, false);
+            button.Quiet = true;
+            button.Glyph = glyph;
+            Look.Bind(button, delegate { button.AccessibleName = label(); });
+            return button;
+        }
+
+        private static string Hint(Tool tool) { return (L.Chinese ? HintsZh : HintsEn)[(int)tool]; }
+
+        private void SetStatus(Func<string> message) { status = message; toolStatus.Text = message(); }
+
+        private void RefreshAppearance()
+        {
+            Text = L.Brand + " · " + L.T("图片编辑", "Image Editor");
+            if (IsHandleCreated) GlassBackdrop.MatchChrome(Handle);
+            int dpi = IsHandleCreated ? WindowMetrics.For(this) : 96;
+            BackColor = Theme.Surface;
+            ForeColor = Theme.Text;
+            SuspendLayout();
+            RestyleChildren(this, dpi);
+            viewport.BackColor = Theme.Canvas;
+            dimensions.Font = zoomLabel.Font = Look.Font(12, dpi, false, true);
+            UpdateOptionsLabel();
+            toolStatus.Text = status();
+            ResumeLayout(true);
+            Invalidate(true);
+        }
+
+        private void RestyleChildren(Control parent, int dpi)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                if (child == viewport || child == canvas) continue;
+                if (child is TableLayoutPanel && child.BackColor != Color.Transparent) child.BackColor = Theme.Surface;
+                if (child is Label) child.ForeColor = Theme.Muted;
+                if (child is Label || child is GlassButton)
+                    child.Font = Look.Font(child is GlassButton ? 13 : 12, dpi, child is GlassButton, false);
+                RestyleChildren(child, dpi);
+            }
+        }
+
+        private void UpdateOptionsLabel()
+        {
+            optionsLabel.Text = currentTool == Tool.Mosaic ? L.T("方块", "Block") : currentTool == Tool.Blur ? L.T("半径", "Radius") :
+                currentTool == Tool.Text || currentTool == Tool.Badge ? L.T("大小", "Size") : L.T("线宽", "Stroke");
+        }
+
+        private void Pin()
+        {
+            if (!CanExport()) return;
+            Bitmap snapshot;
+            try { snapshot = Imaging.Cut(document.Current, new Rectangle(Point.Empty, document.Current.Size)); }
+            catch (Exception error) { Look.Error(this, L.T("无法创建贴图", "Could not pin the image"), error); return; }
+            pin(snapshot);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            RefreshAppearance();
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            Fit();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !cleanedUp)
+            {
+                cleanedUp = true;
+                tips.Dispose();
+                cache.Dispose();
+                document.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        private void SelectTool(Tool tool)
+        {
+            CancelDraft();
+            currentTool = tool;
+            for (int i = 0; i < Tools.Length; i++) toolButtons[i].Selected = Tools[i] == tool;
+            canvas.Cursor = tool == Tool.Pan ? Cursors.Hand : Cursors.Cross;
+            colorRow.Visible = tool != Tool.Mosaic && tool != Tool.Blur && tool != Tool.Cover &&
+                tool != Tool.Crop && tool != Tool.Pan;
+            sizeRow.Visible = tool != Tool.Cover && tool != Tool.Crop && tool != Tool.Pan;
+            UpdateOptionsLabel();
+            updating = true;
+            int min, max, initial;
+            SizeRange(tool, out min, out max, out initial);
+            int selected;
+            sizeChoice.Configure(min, max, selectedSizes.TryGetValue(tool, out selected) ? selected : initial);
+            updating = false;
+            RefreshColors();
+            UpdateEffectControls();
+            RequestEffect();
+            SetStatus(() => Hint(currentTool));
+        }
+
+        private bool IsEffect { get { return EffectPaint.Applies(currentTool); } }
+        private bool EffectiveBrush { get { return usesBrush ^ shiftDown; } }
+
+        private void SetBrush(bool value)
+        {
+            if (value != usesBrush) CancelDraft();
+            usesBrush = value;
+            UpdateEffectControls();
+        }
+
+        private void UpdateEffectControls()
+        {
+            effectsRow.Visible = IsEffect;
+            brushMode.Selected = EffectiveBrush;
+            rectMode.Selected = !EffectiveBrush;
+            brushSize.Visible = IsEffect && EffectiveBrush;
+            detailRow.Visible = effectSelection != null;
+            UpdateBrushCursor();
+        }
+
+        private void UpdateBrushCursor()
+        {
+            if (canvas == null) return;
+            canvas.BrushRadius = IsEffect && EffectiveBrush && effectSelection == null ? brushSize.Value : 0;
+            if (canvas.BrushRadius == 0) canvas.BrushPointer = null;
+            else if (canvas.IsHandleCreated)
+            {
+                Point pointer = canvas.PointToClient(Cursor.Position);
+                if (canvas.ClientRectangle.Contains(pointer)) canvas.BrushPointer = pointer;
+            }
+            canvas.Invalidate();
+        }
+
+        private void RequestEffect() { cache.Request(() => document.Current, currentTool, sizeChoice.Value); }
+
+        private bool CanExport()
+        {
+            if (effectSelection == null && (pending == null || !EffectPaint.Applies(pending.Tool))) return true;
+            Toast.ShowAt(this, L.T("请先应用或取消当前选区", "Apply or cancel the current selection first"));
+            return false;
+        }
+
+        private void CancelDraft()
+        {
+            if (canvas == null) return;
+            pending = effectSelection = null;
+            effectHandle = -1;
+            canvas.Preview = null;
+            canvas.ShowHandles = false;
+            if (canvas.Capture && !panning) canvas.Capture = false;
+            UpdateEffectControls();
+        }
+
+        private void CommitEffect()
+        {
+            if (effectSelection == null || cache.Image == null) return;
+            Mark mark = effectSelection;
+            CancelDraft();
+            ApplyMark(mark, cache.Image);
+        }
+        private void RefreshColors()
+        {
+            Color active = AnnotationColor();
+            foreach (GlassButton swatch in colorRow.Controls) swatch.Selected = swatch.Swatch == active;
+        }
+
+        private Color AnnotationColor()
+        {
+            return currentTool == Tool.Highlight ? highlightColor : currentColor;
+        }
+
+        private static void SizeRange(Tool tool, out int min, out int max, out int initial)
+        {
+            switch (tool)
+            {
+                case Tool.Highlight: min = 3; max = 96; initial = 18; break;
+                case Tool.Text: case Tool.Badge: min = 8; max = 128; initial = 28; break;
+                case Tool.Mosaic: min = 2; max = 96; initial = 16; break;
+                case Tool.Blur: min = 1; max = 48; initial = 6; break;
+                default: min = 1; max = 40; initial = 4; break;
+            }
+        }
+
+        private Point ToImage(Point local)
+        {
+            return new Point(Math.Min(document.Current.Width - 1, Math.Max(0, (int)(local.X / scale))),
+                Math.Min(document.Current.Height - 1, Math.Max(0, (int)(local.Y / scale))));
+        }
+
+        private void CanvasDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Middle || (e.Button == MouseButtons.Left && currentTool == Tool.Pan))
+            {
+                panning = true;
+                panPoint = Cursor.Position;
+                panScroll = viewport.AutoScrollPosition;
+                canvas.Cursor = Cursors.SizeAll;
+                canvas.Capture = true;
+                return;
+            }
+            if (e.Button != MouseButtons.Left) return;
+            Point point = ToImage(e.Location);
+            if (effectSelection != null)
+            {
+                effectHandle = SizeHandles.Hit(effectSelection.Area, point,
+                    Math.Max(2, (int)(WindowMetrics.Scale(8, WindowMetrics.For(this)) / scale)));
+                if (effectHandle < 0 && effectSelection.Area.Contains(point)) effectHandle = 8;
+                if (effectHandle >= 0)
+                {
+                    adjustmentStart = effectSelection.Area;
+                    adjustmentPoint = point;
+                    canvas.Capture = true;
+                }
+                return;
+            }
+            if (IsEffect && cache.Image == null)
+            {
+                Toast.ShowAt(this, L.T("正在准备效果预览", "Preparing effect preview"));
+                return;
+            }
+            bool brush = IsEffect && (usesBrush ^ ((ModifierKeys & Keys.Shift) != 0));
+            pending = new Mark { Tool = currentTool, Start = point, End = point,
+                Size = sizeChoice.Value, BrushRadius = brush ? brushSize.Value : 0,
+                Color = AnnotationColor(), Number = document.NextBadge };
+            if (brush || currentTool == Tool.Pen || currentTool == Tool.Highlight)
+                pending.Points = new List<Point> { point };
+            canvas.Capture = true;
+            canvas.Preview = pending;
+            canvas.Invalidate();
+        }
+
+        private void CanvasMove(object sender, MouseEventArgs e)
+        {
+            if (panning)
+            {
+                Point pos = Cursor.Position;
+                viewport.AutoScrollPosition = new Point(-panScroll.X + panPoint.X - pos.X, -panScroll.Y + panPoint.Y - pos.Y);
+                return;
+            }
+            Point point = ToImage(e.Location);
+            canvas.BrushPointer = e.Location;
+            if (effectSelection != null)
+            {
+                if (canvas.Capture && effectHandle >= 0)
+                {
+                    var limit = new Rectangle(Point.Empty, document.Current.Size);
+                    Rectangle rect = adjustmentStart;
+                    if (effectHandle == 8)
+                    {
+                        rect.Offset(point.X - adjustmentPoint.X, point.Y - adjustmentPoint.Y);
+                        rect = GlassPaint.Contain(rect, limit);
+                    }
+                    else rect = SizeHandles.Resize(rect, effectHandle, point, limit, new Size(1, 1));
+                    effectSelection.Start = rect.Location;
+                    effectSelection.End = new Point(rect.Right - 1, rect.Bottom - 1);
+                }
+                else
+                {
+                    int hit = SizeHandles.Hit(effectSelection.Area, point, Math.Max(2, (int)(8 / scale)));
+                    canvas.Cursor = hit >= 0 ? SizeHandles.CursorFor(hit) :
+                        effectSelection.Area.Contains(point) ? Cursors.SizeAll : Cursors.Cross;
+                }
+                canvas.Invalidate();
+                return;
+            }
+            if (pending == null) { if (canvas.BrushRadius > 0) canvas.Invalidate(); return; }
+            if (point == pending.End) return;
+            pending.End = point;
+            if (pending.Points != null) pending.Points.Add(point);
+            canvas.Invalidate();
+        }
+
+        private void CanvasUp(object sender, MouseEventArgs e)
+        {
+            if (panning)
+            {
+                panning = false;
+                canvas.Capture = false;
+                canvas.Cursor = currentTool == Tool.Pan ? Cursors.Hand : Cursors.Cross;
+                return;
+            }
+            if (effectSelection != null && effectHandle >= 0)
+            {
+                CanvasMove(sender, e);
+                effectHandle = -1;
+                canvas.Capture = false;
+                return;
+            }
+            if (pending == null || e.Button != MouseButtons.Left) return;
+            CanvasMove(sender, e);
+            Mark mark = pending;
+            pending = null;
+            canvas.Capture = false;
+            canvas.Preview = null;
+            canvas.Invalidate();
+
+            if (EffectPaint.Applies(mark.Tool) && mark.BrushRadius == 0)
+            {
+                effectSelection = mark;
+                canvas.Preview = mark;
+                canvas.ShowHandles = true;
+                UpdateEffectControls();
+                SetStatus(() => L.T("拖动控点微调，Enter 应用，Esc 取消", "Resize with the handles · Enter applies · Esc cancels"));
+                return;
+            }
+            if (mark.Tool == Tool.Text)
+            {
+                using (var dialog = new TextPrompt())
+                {
+                    if (dialog.Present(this) != DialogResult.OK) return;
+                    mark.Text = dialog.Value;
+                }
+                if (String.IsNullOrWhiteSpace(mark.Text)) return;
+            }
+            if (mark.Tool == Tool.Arrow && mark.Start == mark.End) return;
+            if ((mark.Tool == Tool.Crop || mark.Tool == Tool.Rectangle || mark.Tool == Tool.Ellipse)
+                && (mark.Area.Width < 2 || mark.Area.Height < 2)) return;
+            if (mark.Tool == Tool.Crop && mark.Area.Size == document.Current.Size) return;
+            ApplyMark(mark, EffectPaint.Applies(mark.Tool) ? cache.Image : null);
+        }
+
+        private void ApplyMark(Mark mark, Bitmap effect)
+        {
+            try
+            {
+                Size oldSize = document.Current.Size;
+                document.Add(mark, effect);
+                RequestEffect();
+                if (oldSize != document.Current.Size) Fit();
+                else canvas.Invalidate();
+                UpdateDocumentStatus();
+                SetStatus(() => Hint(currentTool));
+            }
+            catch (Exception error) { Look.Error(this, L.T("无法应用编辑", "Could not apply the edit"), error); }
+        }
+
+        private void UpdateDocumentStatus()
+        {
+            undo.Enabled = document.CanUndo;
+            redo.Enabled = document.CanRedo;
+            dimensions.Text = document.Current.Width + " × " + document.Current.Height + " px";
+        }
+
+        private void MoveHistory(int offset)
+        {
+            CancelDraft();
+            if (offset < 0 && !document.CanUndo || offset > 0 && !document.CanRedo) return;
+            try
+            {
+                Size before = document.Current.Size;
+                document.Move(offset);
+                RequestEffect();
+                if (before != document.Current.Size) Fit();
+                else canvas.Invalidate();
+                UpdateDocumentStatus();
+                SetStatus(() => offset < 0 ? L.T("已撤销", "Undone") : L.T("已重做", "Redone"));
+            }
+            catch (Exception error) { Look.Error(this, L.T("无法更新编辑历史", "Could not update edit history"), error); }
+        }
+
+        private void Copy()
+        {
+            if (!CanExport()) return;
+            try
+            {
+                Imaging.Copy(document.Current);
+                Toast.ShowAt(this, L.T("已复制到剪贴板", "Copied to the clipboard"));
+            }
+            catch (Exception error) { Look.Error(this, L.T("无法复制图片", "Could not copy the image"), error); }
+        }
+
+        private void Save()
+        {
+            if (!CanExport()) return;
+            try
+            {
+                string path;
+                if (Imaging.SaveDialog(this, document.Current, out path))
+                    Toast.ShowAt(this, L.T("已保存 ", "Saved ") + Path.GetFileName(path));
+            }
+            catch (Exception error) { Look.Error(this, L.T("无法保存图片", "Could not save the image"), error); }
+        }
+
+        private void Fit() { fitting = true; Reflow(null); }
+
+        private void Zoom(float multiplier, Point? location)
+        {
+            Point anchor = location ?? new Point(viewport.ClientSize.Width / 2, viewport.ClientSize.Height / 2);
+            var reference = new PointF((anchor.X - canvas.Left) / scale, (anchor.Y - canvas.Top) / scale);
+            fitting = false;
+            scale = ClampScale(scale * multiplier);
+            Reflow(new ZoomAnchor(anchor, reference));
+        }
+
+        private float ClampScale(float value)
+        {
+            int largest = Math.Max(document.Current.Width, document.Current.Height);
+            return Math.Max(0.02F, Math.Min(Math.Min(4F, 28000F / largest), value));
+        }
+
+        private struct ZoomAnchor
+        {
+            internal Point View;
+            internal PointF Image;
+            internal ZoomAnchor(Point view, PointF image) { View = view; Image = image; }
+        }
+
+        private void Reflow(ZoomAnchor? anchor)
+        {
+            if (viewport.Width <= 48 || viewport.Height <= 48 || canvas == null) return;
+            Size image = document.Current.Size;
+            int fullWidth = viewport.Width, fullHeight = viewport.Height;
+            int padding = WindowMetrics.Scale(16, WindowMetrics.For(this));
+            int scrollWidth = SystemInformation.VerticalScrollBarWidth;
+            int scrollHeight = SystemInformation.HorizontalScrollBarHeight;
+            bool tall = image.Height > image.Width * 2.1;
+            if (fitting)
+            {
+                float byWidth = (float)(fullWidth - 2 * padding - (tall ? scrollWidth : 0)) / image.Width;
+                float byHeight = (float)(fullHeight - 2 * padding) / image.Height;
+                scale = ClampScale(Math.Min(1, tall ? byWidth : Math.Min(byHeight, byWidth)));
+            }
+            else scale = ClampScale(scale);
+
+            var scaled = new Size(Math.Max(1, (int)Math.Round(image.Width * scale)),
+                Math.Max(1, (int)Math.Round(image.Height * scale)));
+            int viewWidth = fullWidth, viewHeight = fullHeight;
+            if (scaled.Height + 2 * padding > viewHeight) viewWidth -= scrollWidth;
+            if (scaled.Width + 2 * padding > viewWidth) viewHeight -= scrollHeight;
+            if (viewWidth == fullWidth && scaled.Height + 2 * padding > viewHeight) viewWidth -= scrollWidth;
+            var nextOrigin = new Point(Math.Max(padding, (viewWidth - scaled.Width) / 2),
+                Math.Max(padding, (viewHeight - scaled.Height) / 2));
+            Point oldScroll = viewport.AutoScrollPosition;
+            Point newScroll = fitting ? Point.Empty : new Point(-oldScroll.X, -oldScroll.Y);
+            if (anchor.HasValue)
+            {
+                ZoomAnchor target = anchor.Value;
+                newScroll = new Point(Math.Max(0, (int)(nextOrigin.X + target.Image.X * scale - target.View.X)),
+                    Math.Max(0, (int)(nextOrigin.Y + target.Image.Y * scale - target.View.Y)));
+            }
+            if (canvas.Size != scaled || imageOrigin != nextOrigin)
+            {
+                viewport.SuspendLayout();
+                viewport.AutoScrollPosition = Point.Empty;
+                canvas.Bounds = new Rectangle(nextOrigin, scaled);
+                viewport.AutoScrollMinSize = new Size(scaled.Width + 2 * padding, scaled.Height + 2 * padding);
+                viewport.ResumeLayout(true);
+                imageOrigin = nextOrigin;
+            }
+            viewport.AutoScrollPosition = newScroll;
+            canvas.ScaleFactor = scale;
+            zoomLabel.Text = ((int)Math.Round(scale * 100)) + "%";
+            canvas.Invalidate();
+        }
+
+        internal bool RouteWheel(int delta)
+        {
+            Rectangle bounds = viewport.RectangleToScreen(viewport.ClientRectangle);
+            if (!bounds.Contains(Cursor.Position)) return false;
+            if ((ModifierKeys & Keys.Alt) != 0) { AdjustSize(Math.Sign(delta)); return true; }
+            if (pending != null || panning) return true;
+            if ((ModifierKeys & Keys.Control) != 0)
+            {
+                Zoom((float)Math.Pow(1.25, delta / 120.0), viewport.PointToClient(Cursor.Position));
+                return true;
+            }
+            Point position = viewport.AutoScrollPosition;
+            int movement = delta * 62 / 120;
+            bool horizontal = viewport.HorizontalScroll.Visible &&
+                (!viewport.VerticalScroll.Visible || (ModifierKeys & Keys.Shift) != 0);
+            viewport.AutoScrollPosition = horizontal
+                ? new Point(Math.Max(0, -position.X - movement), -position.Y)
+                : new Point(-position.X, Math.Max(0, -position.Y - movement));
+            return true;
+        }
+
+        private void AdjustSize(int direction)
+        {
+            if (direction == 0 || currentTool == Tool.Cover || currentTool == Tool.Crop || currentTool == Tool.Pan) return;
+            bool brush = IsEffect && EffectiveBrush && effectSelection == null;
+            var slider = brush ? brushSize : sizeChoice;
+            slider.Value += direction * (brush ? 2 : 1);
+            Toast.ShowAt(this, (brush ? L.T("半径 ", "Radius ") : optionsLabel.Text + " ") + slider.Value + " px");
+        }
+
+        private void ShiftMode(bool down)
+        {
+            if (shiftDown == down) return;
+            shiftDown = down;
+            if (IsEffect) UpdateEffectControls();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.ShiftKey) ShiftMode(true);
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.ShiftKey) ShiftMode(false);
+            base.OnKeyUp(e);
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            ShiftMode(false);
+            base.OnDeactivate(e);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            switch (keyData)
+            {
+                case Keys.Control | Keys.C: Copy(); return true;
+                case Keys.Control | Keys.S: Save(); return true;
+                case Keys.Control | Keys.O: openImage(this); return true;
+                case Keys.Control | Keys.N: capture(false, this); return true;
+                case Keys.Control | Keys.L: capture(true, this); return true;
+                case Keys.Control | Keys.Z: MoveHistory(-1); return true;
+                case Keys.Control | Keys.Shift | Keys.Z:
+                case Keys.Control | Keys.Y: MoveHistory(1); return true;
+                case Keys.Control | Keys.D: Pin(); return true;
+                case Keys.Control | Keys.D0: Fit(); return true;
+                case Keys.OemOpenBrackets: AdjustSize(-1); return true;
+                case Keys.OemCloseBrackets: AdjustSize(1); return true;
+                case Keys.Enter: if (effectSelection != null) { CommitEffect(); return true; } break;
+                case Keys.Escape:
+                    if (effectSelection != null) { CancelDraft(); SetStatus(() => Hint(currentTool)); return true; }
+                    if (pending != null || panning) { canvas.Capture = false; return true; }
+                    break;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+    }
+
+    internal sealed class ImageView : Control
+    {
+        private readonly ImageDocument document;
+        internal Mark Preview;
+        internal Bitmap Effect;
+        internal Point? BrushPointer;
+        internal int BrushRadius;
+        internal bool ShowHandles;
+        internal float ScaleFactor = 1;
+
+        internal ImageView(ImageDocument document)
+        {
+            this.document = document;
+            BackColor = Color.White;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Rectangle clip = Rectangle.Intersect(ClientRectangle, e.ClipRectangle);
+            if (clip.IsEmpty) return;
+            using (BufferedGraphics buffer = BufferedGraphicsManager.Current.Allocate(e.Graphics, clip))
+            {
+                PaintFrame(buffer.Graphics, clip);
+                buffer.Render(e.Graphics);
+            }
+        }
+
+        private void PaintFrame(Graphics graphics, Rectangle clip)
+        {
+            Bitmap bitmap = document.Current;
+            if (ScaleFactor == 1) graphics.DrawImageUnscaled(bitmap, 0, 0);
+            else
+            {
+                graphics.InterpolationMode = ScaleFactor > 1 ?
+                    InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
+                graphics.PixelOffsetMode = PixelOffsetMode.Half;
+                Rectangle visible = clip;
+                float sx = (float)Width / bitmap.Width, sy = (float)Height / bitmap.Height;
+                int left = Math.Max(0, (int)Math.Floor(visible.Left / sx) - 2);
+                int top = Math.Max(0, (int)Math.Floor(visible.Top / sy) - 2);
+                int right = Math.Min(bitmap.Width, (int)Math.Ceiling(visible.Right / sx) + 2);
+                int bottom = Math.Min(bitmap.Height, (int)Math.Ceiling(visible.Bottom / sy) + 2);
+                var destination = RectangleF.FromLTRB(left * sx, top * sy, right * sx, bottom * sy);
+                if (right > left && bottom > top)
+                    graphics.DrawImage(bitmap, destination, RectangleF.FromLTRB(left, top, right, bottom), GraphicsUnit.Pixel);
+            }
+            if (Preview != null)
+            {
+                var state = graphics.Save();
+                graphics.ScaleTransform(ScaleFactor, ScaleFactor);
+                if (EffectPaint.Applies(Preview.Tool) && Effect != null)
+                    EffectPaint.Draw(graphics, Effect, Preview);
+                else Preview.Draw(graphics, true);
+                if (ShowHandles)
+                {
+                    GlassPaint.Quality(graphics);
+                    using (var border = new Pen(Theme.Accent, 1F / ScaleFactor))
+                        graphics.DrawRectangle(border, Preview.Area);
+                    SizeHandles.Draw(graphics, Preview.Area, WindowMetrics.For(this) / (96F * ScaleFactor));
+                }
+                graphics.Restore(state);
+            }
+            if (BrushPointer.HasValue && BrushRadius > 0)
+            {
+                Point point = BrushPointer.Value;
+                float radius = Math.Max(3, BrushRadius * ScaleFactor), unit = WindowMetrics.For(this) / 96F;
+                var ring = new RectangleF(point.X - radius, point.Y - radius, radius * 2, radius * 2);
+                GlassPaint.Quality(graphics);
+                using (var outline = new Pen(Color.FromArgb(145, Color.Black), 2.5F * unit))
+                using (var light = new Pen(Color.FromArgb(188, Color.White), unit))
+                {
+                    graphics.DrawEllipse(outline, ring);
+                    graphics.DrawEllipse(light, ring);
+                }
+            }
+        }
+    }
+
+    internal sealed class WheelRouter : IMessageFilter
+    {
+        public bool PreFilterMessage(ref Message m)
+        {
+            const int mouseWheel = 0x020A;
+            if (m.Msg != mouseWheel) return false;
+            Editor editor = Form.ActiveForm as Editor;
+            return editor != null && editor.RouteWheel(unchecked((short)(m.WParam.ToInt64() >> 16)));
+        }
+    }
+
+    internal sealed class EditorToolbar : BufferedRow
+    {
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            float unit = WindowMetrics.For(this) / 96F;
+            GlassPaint.Surface(e.Graphics, ClientRectangle, 15 * unit, unit, true);
+            base.OnPaint(e);
+        }
+    }
+
+    internal sealed class TextPrompt : GlassWindow
+    {
+        private readonly TextBox entry;
+        private readonly GlassButton accept, cancel;
+        internal string Value { get { return entry.Text; } }
+
+        internal TextPrompt()
+        {
+            entry = new TextBox { Multiline = true, ScrollBars = ScrollBars.Vertical,
+                MaxLength = 1200, AcceptsReturn = true, BorderStyle = BorderStyle.FixedSingle };
+            accept = Look.Button(() => L.T("插入文字", "Insert Text"), null, true);
+            accept.DialogResult = DialogResult.OK;
+            cancel = Look.Button(() => L.Cancel, null, false);
+            cancel.DialogResult = DialogResult.Cancel;
+            CancelButton = cancel;
+            Controls.AddRange(new Control[] { entry, accept, cancel });
+            ActiveControl = entry;
+            Look.Bind(this, delegate {
+                Text = L.T("添加文字", "Add Text");
+                entry.AccessibleName = L.T("标注内容", "Annotation text");
+                entry.BackColor = Theme.Layer;
+                entry.ForeColor = Theme.Text;
+                if (IsHandleCreated) MeasureLayout();
+            });
+        }
+
+        internal DialogResult Present(Form owner)
+        {
+            OpenAt(new Size(426, 212), Screen.FromControl(owner).WorkingArea, null);
+            return ShowDialog(owner);
+        }
+
+        protected override bool DragAnywhere { get { return true; } }
+
+        protected override void MeasureLayout()
+        {
+            Place(entry, 16, 45, 394, 106);
+            Place(cancel, 212, 165, 82, 32);
+            Place(accept, 300, 165, 110, 32);
+            entry.Font = Look.Font(14, Dpi, false, false);
+            accept.Font = cancel.Font = Look.Font(13, Dpi, true, false);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            TextRenderer.DrawText(e.Graphics, Text, Look.Font(14, Dpi, true, false),
+                new Rectangle(S(16), S(11), Width - S(32), S(28)), Theme.Text,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.Enter)) { DialogResult = DialogResult.OK; return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+    }
+}
