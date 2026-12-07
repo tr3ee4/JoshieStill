@@ -28,6 +28,11 @@ namespace JoshieStill
         internal static Color Outer { get { return Color.FromArgb(107, Color.Black); } }
         internal static Color Selection { get { return Resolve(0x36475D, 0xDCEBFF, SystemColors.Highlight); } }
 
+        internal static Color EditorGlass { get { return Resolve(0x29292E, 0xFFFFFF, SystemColors.Control); } }
+        internal static Color EditorTrack { get { return Resolve(0x3B3B42, 0xE6E6EB, SystemColors.ControlDark); } }
+        internal static Color EditorSegment { get { return Resolve(0x5A5A65, 0xFFFFFF, SystemColors.ControlLightLight); } }
+        internal static Color EditorDivider { get { return Dark ? Color.FromArgb(31, Color.White) : Color.FromArgb(26, Color.Black); } }
+
         internal static Color Rgb(int rgb) { return Color.FromArgb(rgb | unchecked((int)0xFF000000)); }
 
         private static Color Resolve(int dark, int light, Color highContrast)

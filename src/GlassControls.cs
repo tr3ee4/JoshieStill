@@ -251,7 +251,7 @@ namespace JoshieStill
         internal bool Round { get; set; }
         internal bool Segment { get; set; }
         internal string Glyph { get; set; }
-        internal Color? Swatch { get; set; }
+        internal bool EditorStyle { get; set; }
         internal bool Selected
         {
             get { return selected; }
@@ -307,12 +307,20 @@ namespace JoshieStill
         {
             // Paint only this child. WinForms simulated transparency repaints the
             // parent and can copy neighboring child pixels into buffered buttons.
+            if (EditorStyle)
+            {
+                var selector = Parent as EffectModeSwitch;
+                if (selector != null) selector.PaintButtonBacking(e.Graphics, this);
+                else using (var brush = new SolidBrush(Parent == null ? Theme.EditorGlass : Parent.BackColor))
+                    e.Graphics.FillRectangle(brush, e.ClipRectangle);
+                return;
+            }
             var window = Parent as GlassWindow;
             if (window != null && window.NativeSurface)
             {
                 e.Graphics.FillRectangle(Brushes.Black, e.ClipRectangle);
             }
-            else if ((window != null || Parent is GlassCard || Parent is EditorToolbar) && Parent.Height > 1)
+            else if ((window != null || Parent is GlassCard) && Parent.Height > 1)
             {
                 var gradient = new Rectangle(0, -Top, Math.Max(1, Width), Parent.Height);
                 using (var brush = new LinearGradientBrush(gradient, Theme.Layer, Theme.Surface, LinearGradientMode.Vertical))
@@ -342,25 +350,26 @@ namespace JoshieStill
             var bounds = new RectangleF(unit, unit, Width - unit * 2, Height - unit * 2);
             bounds.Inflate(-Width * pressure * .015F, -Height * pressure * .015F);
             GlassPaint.Quality(g);
-            Color ink = Enabled ? Theme.Text : Theme.Muted;
-            if (Swatch.HasValue)
-            {
-                GlassPaint.Fill(g, bounds, radius, Swatch.Value);
-                using (var path = GlassPaint.Round(bounds, radius))
-                using (var pen = new Pen(Selected ? Theme.Accent : Theme.Outer, unit * (Selected ? 2F : 1F)))
-                    g.DrawPath(pen, path);
-            }
-            else if (Primary && Enabled)
+            Color ink = Enabled ? Theme.Text : EditorStyle ? Color.FromArgb(82, Theme.Text) : Theme.Muted;
+            if (Primary && Enabled)
             {
                 GlassPaint.Fill(g, bounds, radius, Theme.Accent);
                 ink = Theme.AccentText;
+            }
+            else if (selectionAmount > 0F && EditorStyle && Enabled)
+            {
+                GlassPaint.Fill(g, bounds, radius, Color.FromArgb(Theme.Dark ? 56 : 36, Theme.Accent));
+                using (var edge = GlassPaint.Round(bounds, radius))
+                using (var pen = new Pen(Color.FromArgb(Theme.Dark ? 100 : 72, Theme.Accent), unit))
+                    g.DrawPath(pen, edge);
+                ink = Theme.Dark ? Color.White : Theme.Accent;
             }
             else if (selectionAmount > 0F)
                 GlassPaint.Fill(g, bounds, radius, Color.FromArgb((int)(255 * selectionAmount), Theme.Selection));
             else if (!Quiet)
                 GlassPaint.Fill(g, bounds, radius, Theme.Button);
 
-            if (Enabled && highlight > 0 && !Swatch.HasValue)
+            if (Enabled && highlight > 0)
             {
                 Color hover = Primary ? Color.White : Theme.Hover;
                 GlassPaint.Fill(g, bounds, radius, Color.FromArgb((int)(highlight * (Primary ? 36 : hover.A)), hover));
@@ -374,7 +383,12 @@ namespace JoshieStill
             }
 
             if (!String.IsNullOrEmpty(Glyph))
-                Symbols.Draw(g, Glyph, new RectangleF((Width - 16 * unit) / 2F, (Height - 16 * unit) / 2F, 16 * unit, 16 * unit), ink);
+            {
+                float side = (EditorStyle ? 20 : 16) * unit;
+                var icon = new RectangleF((Width - side) / 2F, (Height - side) / 2F, side, side);
+                if (EditorStyle) Symbols.Draw(g, Glyph, icon, ink);
+                else Symbols.DrawWindowGlyph(g, Glyph, icon, ink);
+            }
             else
                 TextRenderer.DrawText(g, Text, Font, ClientRectangle, ink, TextFormatFlags.HorizontalCenter |
                     TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping);
@@ -389,58 +403,202 @@ namespace JoshieStill
 
     internal static class Symbols
     {
-        internal static void Draw(Graphics g, string symbol, RectangleF bounds, Color color)
+        internal static void DrawWindowGlyph(Graphics g, string symbol, RectangleF bounds, Color color)
         {
-            var saved = g.Save();
-            g.TranslateTransform(bounds.Left, bounds.Top);
+            var state = g.Save();
+            g.TranslateTransform(bounds.X, bounds.Y);
             g.ScaleTransform(bounds.Width / 16F, bounds.Height / 16F);
             try
             {
                 using (var pen = new Pen(color, 1.5F) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 {
+                    if (symbol == "Close")
+                    {
+                        Lines(g, pen, 4, 4, 12, 12);
+                        Lines(g, pen, 4, 12, 12, 4);
+                    }
+                    else if (symbol == "Mail")
+                    {
+                        g.DrawRectangle(pen, 1.5F, 3.5F, 13, 9);
+                        Lines(g, pen, 2, 4, 8, 9, 14, 4);
+                    }
+                }
+            }
+            finally { g.Restore(state); }
+        }
+
+        internal static void Draw(Graphics g, string symbol, RectangleF bounds, Color color)
+        {
+            var saved = g.Save();
+            GlassPaint.Quality(g);
+            g.TranslateTransform(bounds.Left, bounds.Top);
+            g.ScaleTransform(bounds.Width / 20F, bounds.Height / 20F);
+            try
+            {
+                using (var pen = new Pen(color, 1.6F) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
                     switch (symbol)
                     {
-                        case "Arrow": Lines(g, pen, 2, 13, 13, 3, 13, 8); Lines(g, pen, 8, 3, 13, 3); break;
-                        case "Rectangle": g.DrawRectangle(pen, 2, 3, 12, 10); break;
-                        case "Ellipse": g.DrawEllipse(pen, 2, 3, 12, 10); break;
-                        case "Pen": Lines(g, pen, 3, 10, 11, 2, 14, 5, 6, 13, 2, 14, 3, 10); break;
-                        case "Highlight": Lines(g, pen, 4, 9, 11, 2, 14, 5, 7, 12, 4, 9); Lines(g, pen, 2, 14, 6, 14); break;
-                        case "Text": Lines(g, pen, 3, 4, 13, 4); Lines(g, pen, 8, 4, 8, 13); Lines(g, pen, 6, 13, 10, 13); break;
-                        case "Badge": g.DrawEllipse(pen, 1.5F, 1.5F, 13, 13); Lines(g, pen, 6, 7, 8, 5, 8, 11); break;
+                        case "Arrow":
+                            Lines(g, pen, 4, 16, 16, 4, 16, 11);
+                            Lines(g, pen, 9, 4, 16, 4);
+                            break;
+                        case "Rectangle":
+                            Outline(g, pen, 2.5F, 4.5F, 15, 11, 1.5F);
+                            break;
+                        case "Ellipse":
+                            g.DrawEllipse(pen, 2.5F, 4, 15, 12);
+                            break;
+                        case "Pen":
+                            Lines(g, pen, 11.6F, 3.9F, 14.3F, 6.6F, 8.2F, 12.7F, 4.1F, 14.2F, 5.5F, 10.0F,
+                                12.8F, 2.7F, 15.5F, 5.4F, 14.3F, 6.6F);
+                            g.DrawBezier(pen, 4.1F, 14.2F, 1.2F, 17.2F, 8.1F, 18.0F, 11.9F, 15.4F);
+                            break;
+                        case "Highlight":
+                            GlassPaint.Fill(g, new RectangleF(2.5F, 14.7F, 15F, 3.3F), 1.5F, Alpha(color, .32F));
+                            Lines(g, pen, 3.5F, 12.7F, 5.0F, 9.7F, 12.0F, 2.7F, 16.7F, 7.4F, 9.7F, 14.2F, 6.8F, 14.3F, 3.5F, 12.7F);
+                            Lines(g, pen, 5.1F, 10, 9.1F, 14);
+                            break;
+                        case "Text":
+                            Lines(g, pen, 3.4F, 6.5F, 3.4F, 4.2F, 16.6F, 4.2F, 16.6F, 6.5F);
+                            Lines(g, pen, 10, 4.2F, 10, 16.4F);
+                            Lines(g, pen, 7.0F, 16.4F, 13.0F, 16.4F);
+                            break;
+                        case "Badge":
+                            g.DrawEllipse(pen, 2.6F, 2.6F, 14.8F, 14.8F);
+                            Lines(g, pen, 8.2F, 8.3F, 10.3F, 6.7F, 10.3F, 13.3F);
+                            Lines(g, pen, 8.4F, 13.3F, 12.1F, 13.3F);
+                            break;
                         case "Mosaic":
-                            for (int y = 2; y < 13; y += 5)
-                                for (int x = 2; x < 13; x += 5)
-                                    if ((x + y) % 2 == 0 || y == 7) g.DrawRectangle(pen, x, y, 2, 2);
+                            PixelGrid(g, color);
                             break;
-                        case "Blur": g.DrawEllipse(pen, 3, 3, 10, 10); g.DrawEllipse(pen, 6, 6, 4, 4); break;
+                        case "Blur":
+                            Drop(g, pen, color);
+                            break;
                         case "Cover":
-                            using (var brush = new SolidBrush(color)) g.FillRectangle(brush, 2, 4, 12, 8);
+                            Outline(g, pen, 2.5F, 4.8F, 15, 10.4F, 2.4F);
+                            Lines(g, pen, 5.3F, 11.9F, 8.4F, 8.1F);
+                            Lines(g, pen, 8.6F, 11.9F, 11.7F, 8.1F);
+                            Lines(g, pen, 11.9F, 11.9F, 15, 8.1F);
                             break;
-                        case "Crop": Lines(g, pen, 4, 1, 4, 12, 15, 12); Lines(g, pen, 1, 4, 12, 4, 12, 15); break;
+                        case "Crop":
+                            Lines(g, pen, 5, 2.1F, 5, 14.9F, 17.9F, 14.9F);
+                            Lines(g, pen, 2.1F, 5, 14.9F, 5, 14.9F, 17.9F);
+                            break;
                         case "Pan":
-                            Lines(g, pen, 8, 1, 8, 15); Lines(g, pen, 1, 8, 15, 8);
-                            Lines(g, pen, 5, 4, 8, 1, 11, 4); Lines(g, pen, 5, 12, 8, 15, 11, 12);
-                            Lines(g, pen, 4, 5, 1, 8, 4, 11); Lines(g, pen, 12, 5, 15, 8, 12, 11);
+                            Hand(g, pen);
                             break;
                         case "Undo":
                         case "Redo":
-                            if (symbol == "Redo") { g.TranslateTransform(16, 0); g.ScaleTransform(-1, 1); }
-                            Lines(g, pen, 6, 2, 2, 6, 6, 10);
-                            g.DrawBezier(pen, 2, 6, 10, 5, 15, 7, 13, 13);
+                            if (symbol == "Redo") { g.TranslateTransform(20, 0); g.ScaleTransform(-1, 1); }
+                            Lines(g, pen, 7.5F, 3.8F, 3.1F, 8.2F, 7.5F, 12.5F);
+                            g.DrawBezier(pen, 3.1F, 8.2F, 10.5F, 7.8F, 17.8F, 7.6F, 16.4F, 15.6F);
                             break;
-                        case "Close": Lines(g, pen, 4, 4, 12, 12); Lines(g, pen, 4, 12, 12, 4); break;
-                        case "Mail": g.DrawRectangle(pen, 1.5F, 3.5F, 13, 9); Lines(g, pen, 2, 4, 8, 9, 14, 4); break;
-                        case "Pin": Lines(g, pen, 8, 10, 8, 15); Lines(g, pen, 5, 2, 11, 2, 10, 6, 12, 10, 4, 10, 6, 6, 5, 2); break;
+                        case "Capture":
+                            Corners(g, pen);
+                            g.DrawEllipse(pen, 8.1F, 8.1F, 3.8F, 3.8F);
+                            break;
+                        case "ScrollCapture":
+                            Outline(g, pen, 5, 2.5F, 10, 15, 2);
+                            Lines(g, pen, 10, 5.4F, 10, 13.6F);
+                            Lines(g, pen, 7.7F, 11.5F, 10, 13.8F, 12.3F, 11.5F);
+                            break;
+                        case "Open":
+                            Lines(g, pen, 3.1F, 15.8F, 3.1F, 5.4F, 8.2F, 5.4F, 10.0F, 7.5F, 16.6F, 7.5F);
+                            Lines(g, pen, 3.1F, 15.8F, 6.4F, 9.9F, 17.8F, 9.9F, 14.4F, 15.8F, 3.1F, 15.8F);
+                            break;
+                        case "Copy":
+                            Outline(g, pen, 6.7F, 6.7F, 9.4F, 10, 1.8F);
+                            Lines(g, pen, 3.9F, 13.3F, 3.9F, 3.6F, 12.8F, 3.6F);
+                            break;
+                        case "Save":
+                            Lines(g, pen, 10, 3.1F, 10, 12.3F);
+                            Lines(g, pen, 6.8F, 9.3F, 10, 12.5F, 13.2F, 9.3F);
+                            Lines(g, pen, 3.6F, 13.1F, 3.6F, 16.7F, 16.4F, 16.7F, 16.4F, 13.1F);
+                            break;
+                        case "Clipboard":
+                            Outline(g, pen, 4.2F, 4.8F, 11.6F, 12.5F, 2);
+                            Outline(g, pen, 7.2F, 2.7F, 5.6F, 3.8F, 1.3F);
+                            Lines(g, pen, 8.0F, 11.4F, 10, 13.6F, 13.0F, 10.7F);
+                            break;
+                        case "Close": Lines(g, pen, 5, 5, 15, 15); Lines(g, pen, 5, 15, 15, 5); break;
+                        case "Check": Lines(g, pen, 4.6F, 10.1F, 8.1F, 13.8F, 15.6F, 6.1F); break;
+                        case "Pin":
+                            Lines(g, pen, 10, 12.6F, 10, 17.6F);
+                            Lines(g, pen, 6.4F, 3.1F, 13.6F, 3.1F, 12.4F, 8.3F, 15, 12.5F, 5, 12.5F, 7.6F, 8.3F, 6.4F, 3.1F);
+                            break;
                     }
                 }
             }
             finally { g.Restore(saved); }
         }
 
-        private static void Lines(Graphics g, Pen p, params int[] coordinates)
+        private static Color Alpha(Color color, float amount) { return Color.FromArgb((int)Math.Round(color.A * amount), color); }
+
+        private static void PixelGrid(Graphics g, Color color)
         {
-            var points = new Point[coordinates.Length / 2];
-            for (int i = 0; i < points.Length; i++) points[i] = new Point(coordinates[2 * i], coordinates[2 * i + 1]);
+            float[] alpha = { .95F, .48F, .18F, .48F, .95F, .48F, .18F, .48F, .95F };
+            for (int i = 0; i < alpha.Length; i++)
+                GlassPaint.Fill(g, new RectangleF(3.15F + (i % 3) * 4.7F, 3.15F + (i / 3) * 4.7F, 4.1F, 4.1F),
+                    .75F, Alpha(color, alpha[i]));
+        }
+
+        private static void Drop(Graphics g, Pen pen, Color color)
+        {
+            using (var drop = new GraphicsPath())
+            {
+                drop.AddBezier(10, 2.3F, 10.7F, 4.7F, 15.6F, 8.9F, 15.6F, 12.4F);
+                drop.AddBezier(15.6F, 12.4F, 15.6F, 19.5F, 4.4F, 19.5F, 4.4F, 12.4F);
+                drop.AddBezier(4.4F, 12.4F, 4.4F, 8.9F, 9.3F, 4.7F, 10, 2.3F);
+                drop.CloseFigure();
+                var restore = g.Save();
+                g.SetClip(drop, CombineMode.Intersect);
+                using (var haze = new LinearGradientBrush(new RectangleF(4, 3, 12, 15),
+                    Alpha(color, .03F), Alpha(color, .28F), 35F))
+                    g.FillRectangle(haze, 10, 3, 6, 15);
+                g.Restore(restore);
+                g.DrawPath(pen, drop);
+            }
+        }
+
+        private static void Hand(Graphics g, Pen pen)
+        {
+            using (var path = new GraphicsPath())
+            {
+                path.AddLine(7, 12, 7, 6);
+                path.AddBezier(7, 6, 7, 4.55F, 9.05F, 4.55F, 9.05F, 6);
+                path.AddLine(9.05F, 6, 9.05F, 4);
+                path.AddBezier(9.05F, 4, 9.05F, 2.4F, 11.2F, 2.4F, 11.2F, 4);
+                path.AddLine(11.2F, 4, 11.2F, 6.3F);
+                path.AddBezier(11.2F, 6.3F, 11.2F, 4.8F, 13.25F, 4.8F, 13.25F, 6.3F);
+                path.AddLine(13.25F, 6.3F, 13.25F, 7.5F);
+                path.AddBezier(13.25F, 7.5F, 13.25F, 6.15F, 15.4F, 6.15F, 15.4F, 7.5F);
+                path.AddLine(15.4F, 7.5F, 15.4F, 12.7F);
+                path.AddBezier(15.4F, 12.7F, 15.4F, 17.3F, 12, 17.7F, 10.55F, 17.7F);
+                path.AddBezier(10.55F, 17.7F, 7.3F, 17.7F, 6.15F, 15.7F, 4.1F, 13);
+                path.AddBezier(4.1F, 13, 2.75F, 11.25F, 4.65F, 10.2F, 5.75F, 11.2F);
+                path.CloseFigure();
+                g.DrawPath(pen, path);
+            }
+        }
+
+        private static void Corners(Graphics g, Pen pen)
+        {
+            Lines(g, pen, 3, 7.5F, 3, 3, 7.5F, 3);
+            Lines(g, pen, 12.5F, 3, 17, 3, 17, 7.5F);
+            Lines(g, pen, 17, 12.5F, 17, 17, 12.5F, 17);
+            Lines(g, pen, 7.5F, 17, 3, 17, 3, 12.5F);
+        }
+
+        private static void Outline(Graphics g, Pen pen, float x, float y, float w, float h, float r)
+        {
+            using (var frame = GlassPaint.Round(new RectangleF(x, y, w, h), r)) g.DrawPath(pen, frame);
+        }
+
+        private static void Lines(Graphics g, Pen p, params float[] coordinates)
+        {
+            var points = new PointF[coordinates.Length / 2];
+            for (int i = 0; i < points.Length; i++) points[i] = new PointF(coordinates[2 * i], coordinates[2 * i + 1]);
             g.DrawLines(p, points);
         }
     }
