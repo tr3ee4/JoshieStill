@@ -7,13 +7,13 @@
 
 *A lightweight, restrained native Windows utility for capturing, annotating, and pinning stills on your desktop.*
 
-![Version](https://img.shields.io/badge/version-v1.0.0-blue)
+![Version](https://img.shields.io/badge/version-v1.1.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6)
 ![Runtime](https://img.shields.io/badge/.NET%20Framework-4.7.2%2B-512BD4)
 ![Architecture](https://img.shields.io/badge/arch-AnyCPU-lightgrey)
 ![Language](https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%2F%20English-green)
 
-[**⬇ 下载最新版 Download**](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.0.0) · [更新日志 Changelog](CHANGELOG.md) · [检查报告 Check Report](docs/CHECK_REPORT.md) · [反馈 Feedback](#反馈与联络--feedback--contact)
+[**⬇ 下载最新版 Download**](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.1.0) · [更新日志 Changelog](CHANGELOG.md) · [检查报告 Check Report](docs/CHECK_REPORT.md) · [反馈 Feedback](#反馈与联络--feedback--contact)
 
 </div>
 
@@ -39,11 +39,11 @@
 
 ## 开发进展 / In Development
 
-> **2026-12-08 · 编辑器 UI 重构（未定版本号）**：主线源码已加入重构后的图片编辑器 — 分组命令栏、九色色盘、矩形/画笔分段切换、马赛克与模糊的连续画笔和实时预览。这一版尚未定版本号、未发 Release，下方下载仍是 **v1.0.0**；源码党可以自行用 `Build.cmd` 构建体验。详情见 [CHANGELOG](CHANGELOG.md) 的 Unreleased 一节。
+> **2026-12-08 · v1.1.0 已发布**：这一版是图片编辑器的专项重构 — 分组命令栏、九色色盘、矩形/画笔分段切换、马赛克与模糊的连续画笔和实时预览。截图、长截图与贴图功能与 v1.0.0 保持一致。详情见 [CHANGELOG](CHANGELOG.md) 与 [v1.1.0 Release](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.1.0)。
 
 ## 下载与快速开始 / Download & Quick Start
 
-1. 打开 [**Releases · v1.0.0**](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.0.0)，下载 `JoshieStill-v1.0.0.zip`（可用同页的 `SHA256SUMS.txt` 校验完整性）
+1. 打开 [**Releases · v1.1.0**](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.1.0)，下载 `JoshieStill-v1.1.0.zip`（可用同页的 `SHA256SUMS.txt` 校验完整性）
 2. **完整解压**后双击 `JoshieStill.exe` 即可运行，无需安装
 3. 按 `Ctrl+Alt+A` 开始第一次截图；关闭主窗口会收进托盘，从托盘菜单可退出
 4. 升级时请先从旧版托盘菜单退出，释放旧进程占用的全局键位
