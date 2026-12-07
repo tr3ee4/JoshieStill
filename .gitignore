@@ -1,0 +1,11 @@
+# Build output — executables are distributed via GitHub Releases, not committed
+*.exe
+*.exe.config
+.icon-builder-*.exe
+*.ico.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vs/
+*.user
