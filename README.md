@@ -37,6 +37,10 @@
 
 > English: Joshie Still is a local-first Windows still-capture utility — region & scrolling capture, light annotation, and desktop pinning. No account, no telemetry, nothing leaves your machine.
 
+## 开发进展 / In Development
+
+> **2026-12-08 · 编辑器 UI 重构（未定版本号）**：主线源码已加入重构后的图片编辑器 — 分组命令栏、九色色盘、矩形/画笔分段切换、马赛克与模糊的连续画笔和实时预览。这一版尚未定版本号、未发 Release，下方下载仍是 **v1.0.0**；源码党可以自行用 `Build.cmd` 构建体验。详情见 [CHANGELOG](CHANGELOG.md) 的 Unreleased 一节。
+
 ## 下载与快速开始 / Download & Quick Start
 
 1. 打开 [**Releases · v1.0.0**](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.0.0)，下载 `JoshieStill-v1.0.0.zip`（可用同页的 `SHA256SUMS.txt` 校验完整性）
@@ -81,7 +85,7 @@ Extract the full ZIP from Releases, then run `JoshieStill.exe` — no installer 
 | 滚动长截图 | 默认 **Ctrl+Alt+L** 开始或完成。框选可滚动内容后点「自动滚屏」，也可逐段手动滚动。滚轮或移动鼠标可接管自动滚屏；在内容区按 **Space** 补拍，用「退回」移除最后一帧；**Esc** 或默认 **Ctrl+Alt+K** 取消。 |
 | 剪贴板贴图 | 默认 **Ctrl+Alt+P**，或用托盘「剪贴板贴图」。编辑器的「贴到桌面」或 **Ctrl+D** 则贴出当前编辑图像。 |
 | 贴图交互 | 拖动移动，滚轮缩放，**Ctrl+滚轮** 调整透明度，双击重新编辑，右键打开菜单。**Esc** 关闭贴图。 |
-| 标注与效果 | 保留箭头、形状、画笔、文字、序号、高亮、纯黑遮挡和裁剪。马赛克与模糊可选择矩形或画笔，按住 **Shift** 临时切换。矩形松手后用八控点微调，**Enter** 应用、**Esc** 取消。画笔在松手时应用。 |
+| 标注与效果 | 保留箭头、形状、画笔、文字、序号、荧光笔、纯黑遮挡和裁剪。马赛克与模糊可选择矩形或画笔，按住 **Shift** 临时切换。矩形松手后用八控点微调。开始下一框、点空白处、切换工具或按 **Enter** 会应用选区，**Esc** 取消。选区旁也可点 ✓ 或 ✕。画笔在松手时应用。 |
 | 大小和强度 | 使用滑块，或在画布中按 **[ / ]**、**Alt+滚轮** 调整。画笔模式下的快捷调节控制画笔半径，强度可通过工具栏滑块设置。 |
 | 导出与历史 | **Ctrl+S** 导出 PNG/JPEG，**Ctrl+C** 复制。**Ctrl+Z** 撤销，**Ctrl+Y** 或 **Ctrl+Shift+Z** 重做。**Ctrl+滚轮** 缩放，中键拖动平移，**Ctrl+0** 适合窗口。 |
 | 快捷键设置 | 在「设置 → 快捷键」点击胶囊录制。**Esc** 放弃，**Backspace** 或 **Delete** 清除。冲突会在行内显示。预设按区域、长截图、贴图、取消排列，左手用 **Alt+Q/W/E/R**，功能键用 **F1/F2/F3/F4**。 |
