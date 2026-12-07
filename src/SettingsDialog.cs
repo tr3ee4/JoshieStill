@@ -239,7 +239,7 @@ namespace JoshieStill
                 BrandMark.Draw(g, Box(234, 87, 102, 102), false, true);
                 Draw(g, L.Brand, Box(20, 201, 530, 48), 35, true, Theme.Text, true, false);
                 GlassPaint.Fill(g, Box(256, 252, 58, 23), S(11), Theme.Hover);
-                Draw(g, "v1.0", Box(256, 252, 58, 23), 11, true, Theme.Text, true, false);
+                Draw(g, "v1.1", Box(256, 252, 58, 23), 11, true, Theme.Text, true, false);
                 Draw(g, "Still Joshie.", Box(20, 284, 530, 28), 15, false, Theme.Muted, true, false);
                 Draw(g, L.Description, Box(112, 337, 346, 76), 14, false, Theme.Text, true, true);
                 Draw(g, L.Copyright, Box(20, 480, 530, 20), 11, false, Theme.Muted, true, false);
