@@ -1,20 +1,52 @@
+<div align="center">
+
 # Joshie Still
 
-> 轻量、克制的 Windows 原生静帧工具 — 区域截图、滚动长截图、轻标注与桌面贴图定格。
-> A lightweight, restrained native Windows utility for capturing, annotating, and pinning stills on your desktop.
+### 轻量、克制的 Windows 原生静帧工具
+### 区域截图 · 滚动长截图 · 轻标注 · 桌面贴图定格
 
-**版本 / Version:** v1.0.0 (`v1.0`) &nbsp;|&nbsp; **平台 / Platform:** Windows 10 / 11 &nbsp;|&nbsp; **运行时 / Runtime:** .NET Framework 4.7.2+
+*A lightweight, restrained native Windows utility for capturing, annotating, and pinning stills on your desktop.*
 
-## 这是什么 / What is this
+![Version](https://img.shields.io/badge/version-v1.0.0-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6)
+![Runtime](https://img.shields.io/badge/.NET%20Framework-4.7.2%2B-512BD4)
+![Architecture](https://img.shields.io/badge/arch-AnyCPU-lightgrey)
+![Language](https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%2F%20English-green)
 
-Joshie Still 专注三件事：**截取**（区域截图 + 滚动长截图）、**轻标注**（箭头、形状、画笔、文字、序号、高亮、马赛克/模糊、打码与裁剪）和**贴图定格**（把截图或剪贴板图像钉在桌面上，可缩放、调透明度、双击再编辑）。关闭主窗口会收进系统托盘，全局快捷键随时唤起。核心功能完全本地运行，不收集、不上传截图、剪贴板内容或个人数据。
+[**⬇ 下载最新版 Download**](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.0.0) · [更新日志 Changelog](CHANGELOG.md) · [检查报告 Check Report](docs/CHECK_REPORT.md) · [反馈 Feedback](#反馈与联络--feedback--contact)
 
-## 快速开始 / Quick Start
+</div>
 
-下载 Release 的 ZIP 后**完整解压**，双击 `JoshieStill.exe` 即可，无需安装。关闭主窗口会收进托盘；升级前请先从旧版托盘菜单退出，以释放旧进程占用的全局键位。
+---
+
+## 说明 / About
+
+**Joshie Still 是一款只做静帧的 Windows 小工具，不联网、不臃肿、不打扰。**
+
+它专注三件事：
+
+| 功能 | 说明 |
+|---|---|
+| **截取** | 区域截图（默认 `Ctrl+Alt+A`）与滚动长截图（默认 `Ctrl+Alt+L`，自动滚屏 + 手动接管，单边最高 24,000 像素） |
+| **轻标注** | 箭头、形状、画笔、文字、序号、高亮、马赛克 / 模糊（矩形与画笔双模式）、纯黑遮挡与裁剪，改完即走 |
+| **贴图定格** | 把截图或剪贴板图像钉在桌面（默认 `Ctrl+Alt+P`），可缩放、调透明度，双击即可重新编辑 |
+
+关闭主窗口会收进系统托盘，全局快捷键随时唤起，所有快捷键都可以在设置里重新录制。**核心功能完全在本地运行：不收集、不上传、不追踪你的截图、剪贴板内容或任何个人数据；没有账号，没有遥测。** 偏好设置仅保存在本机注册表 `HKCU\Software\JoshieStill`。
+
+适合：写文档、提 Bug、做教程、远程协作时，需要「截一张、标一下、钉住对照」的人。
+
+> English: Joshie Still is a local-first Windows still-capture utility — region & scrolling capture, light annotation, and desktop pinning. No account, no telemetry, nothing leaves your machine.
+
+## 下载与快速开始 / Download & Quick Start
+
+1. 打开 [**Releases · v1.0.0**](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.0.0)，下载 `JoshieStill-v1.0.0.zip`（可用同页的 `SHA256SUMS.txt` 校验完整性）
+2. **完整解压**后双击 `JoshieStill.exe` 即可运行，无需安装
+3. 按 `Ctrl+Alt+A` 开始第一次截图；关闭主窗口会收进托盘，从托盘菜单可退出
+4. 升级时请先从旧版托盘菜单退出，释放旧进程占用的全局键位
+
 Extract the full ZIP from Releases, then run `JoshieStill.exe` — no installer needed.
 
-从源码构建：在 Windows 上运行 `Build.cmd`（或 `Build.cmd /quiet`）。
+从源码构建：在 Windows 上运行 `Build.cmd`（或 `Build.cmd /quiet`），脚本使用系统自带 .NET Framework 编译器，无需 Visual Studio。
 
 ## 适配 / 兼容性 Compatibility
 
