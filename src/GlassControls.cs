@@ -194,23 +194,38 @@ namespace JoshieStill
         {
             base.OnMouseEnter(e);
             float before = shine;
-            motion.Tween(120, t => { shine = before + (1 - before) * Motion.EaseOutCubic(t); Invalidate(); });
+            motion.Tween(120, t => { shine = before + (1 - before) * Motion.EaseOutCubic(t); Invalidate(true); });
         }
 
-        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); Invalidate(); }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); Invalidate(true); }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
             float before = shine;
-            motion.Tween(120, t => { shine = before * (1 - Motion.EaseOutCubic(t)); Invalidate(); });
+            motion.Tween(120, t => { shine = before * (1 - Motion.EaseOutCubic(t)); Invalidate(true); });
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            int dpi = WindowMetrics.For(this);
-            float unit = dpi / 96F;
+            float unit = WindowMetrics.For(this) / 96F;
             GlassPaint.Surface(e.Graphics, ClientRectangle, Radius * unit, unit, true);
+            PaintShine(e.Graphics, unit);
+            base.OnPaint(e);
+        }
+
+        internal void PaintButtonBacking(Graphics g, Control child, Rectangle clip)
+        {
+            float unit = WindowMetrics.For(this) / 96F;
+            GlassPaint.MatchFill(g, new Rectangle(-child.Left, -child.Top, Width, Height), clip, unit);
+            var state = g.Save();
+            g.TranslateTransform(-child.Left, -child.Top);
+            PaintShine(g, unit);
+            g.Restore(state);
+        }
+
+        private void PaintShine(Graphics g, float unit)
+        {
             if (shine > .01F && Width > 3 && Height > 3)
             {
                 var point = PointToClient(Cursor.Position);
@@ -223,14 +238,13 @@ namespace JoshieStill
                     {
                         light.CenterColor = Color.FromArgb((int)(20 * shine), Color.White);
                         light.SurroundColors = new[] { Color.FromArgb(0, Color.White) };
-                        var state = e.Graphics.Save();
-                        e.Graphics.SetClip(edge, CombineMode.Intersect);
-                        e.Graphics.FillEllipse(light, disk);
-                        e.Graphics.Restore(state);
+                        var state = g.Save();
+                        g.SetClip(edge, CombineMode.Intersect);
+                        g.FillEllipse(light, disk);
+                        g.Restore(state);
                     }
                 }
             }
-            base.OnPaint(e);
         }
 
         protected override void Dispose(bool disposing)
@@ -247,11 +261,13 @@ namespace JoshieStill
         private bool selected;
         private float selectionAmount;
         internal bool Primary { get; set; }
+        internal float PrimaryReveal = 1F;
         internal bool Quiet { get; set; }
         internal bool Round { get; set; }
         internal bool Segment { get; set; }
         internal string Glyph { get; set; }
         internal bool EditorStyle { get; set; }
+        internal string MiniGlyph { get; set; }
         internal bool Selected
         {
             get { return selected; }
@@ -281,8 +297,9 @@ namespace JoshieStill
         public override Size GetPreferredSize(Size proposedSize)
         {
             int dpi = WindowMetrics.For(this);
-            Size text = String.IsNullOrEmpty(Text) ? Size.Empty : TextRenderer.MeasureText(Text, Font);
-            return new Size(Math.Max(WindowMetrics.Scale(32, dpi), text.Width + Padding.Horizontal),
+            Size text = String.IsNullOrEmpty(Text) ? Size.Empty : TextRenderer.MeasureText(Text, Font,
+                new Size(32000, 32000), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            return new Size(Math.Max(WindowMetrics.Scale(32, dpi), text.Width + Padding.Horizontal + (String.IsNullOrEmpty(MiniGlyph) ? 0 : WindowMetrics.Scale(25, dpi))),
                 Math.Max(WindowMetrics.Scale(32, dpi), text.Height + Padding.Vertical));
         }
 
@@ -307,6 +324,8 @@ namespace JoshieStill
         {
             // Paint only this child. WinForms simulated transparency repaints the
             // parent and can copy neighboring child pixels into buffered buttons.
+            var settings = Parent as SettingsDialog;
+            if (settings != null) { settings.PaintButtonBacking(e.Graphics, this, e.ClipRectangle); return; }
             if (EditorStyle)
             {
                 var selector = Parent as EffectModeSwitch;
@@ -315,16 +334,18 @@ namespace JoshieStill
                     e.Graphics.FillRectangle(brush, e.ClipRectangle);
                 return;
             }
+
+            var card = Parent as GlassCard;
+            if (card != null) { card.PaintButtonBacking(e.Graphics, this, e.ClipRectangle); return; }
             var window = Parent as GlassWindow;
             if (window != null && window.NativeSurface)
             {
                 e.Graphics.FillRectangle(Brushes.Black, e.ClipRectangle);
             }
-            else if ((window != null || Parent is GlassCard) && Parent.Height > 1)
+            else if (window != null && Parent.Height > 1)
             {
-                var gradient = new Rectangle(0, -Top, Math.Max(1, Width), Parent.Height);
-                using (var brush = new LinearGradientBrush(gradient, Theme.Layer, Theme.Surface, LinearGradientMode.Vertical))
-                    e.Graphics.FillRectangle(brush, e.ClipRectangle);
+                GlassPaint.MatchFill(e.Graphics, new Rectangle(-Left, -Top, Parent.Width, Parent.Height),
+                    e.ClipRectangle, WindowMetrics.For(this) / 96F);
             }
             else
             {
@@ -342,8 +363,6 @@ namespace JoshieStill
         {
             PaintBacking(e);
             Graphics g = e.Graphics;
-            var settings = Parent as SettingsDialog;
-            if (settings != null) settings.PaintTab(g, this);
             float unit = WindowMetrics.For(this) / 96F;
             float radius = Round ? Height * 0.48F : 9F * unit;
             if (Width <= 4 || Height <= 4) return;
@@ -353,8 +372,8 @@ namespace JoshieStill
             Color ink = Enabled ? Theme.Text : EditorStyle ? Color.FromArgb(82, Theme.Text) : Theme.Muted;
             if (Primary && Enabled)
             {
-                GlassPaint.Fill(g, bounds, radius, Theme.Accent);
-                ink = Theme.AccentText;
+                GlassPaint.Fill(g, bounds, radius, Color.FromArgb((int)(255 * Math.Max(0, Math.Min(1, PrimaryReveal))), Theme.Accent));
+                ink = PrimaryReveal >= .5F ? Theme.AccentText : Theme.Text;
             }
             else if (selectionAmount > 0F && EditorStyle && Enabled)
             {
@@ -382,7 +401,21 @@ namespace JoshieStill
                     g.DrawPath(pen, path);
             }
 
-            if (!String.IsNullOrEmpty(Glyph))
+            if (!String.IsNullOrEmpty(MiniGlyph))
+            {
+                const TextFormatFlags style = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping;
+                int gap = (int)Math.Round(5 * unit), icon = (int)Math.Round(16 * unit);
+                int width = TextRenderer.MeasureText(Text, Font, new Size(32000, 32000),
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+                int left = String.IsNullOrEmpty(Text) ? (Width - icon) / 2 :
+                    Math.Max((int)(5 * unit), (Width - width - icon - gap) / 2);
+                SecondarySymbols.Draw(g, MiniGlyph, new RectangleF(left, (Height - icon) / 2F, icon, icon), ink);
+                if (Text.Length > 0)
+                    TextRenderer.DrawText(g, Text, Font, new Rectangle(left + icon + gap, 0,
+                        Math.Max(1, Width - left - icon - gap - (int)(4 * unit)), Height), ink, style);
+            }
+            else if (!String.IsNullOrEmpty(Glyph))
             {
                 float side = (EditorStyle ? 20 : 16) * unit;
                 var icon = new RectangleF((Width - side) / 2F, (Height - side) / 2F, side, side);

@@ -8,7 +8,7 @@ namespace JoshieStill
     internal sealed class SettingsDialog : GlassWindow
     {
         private readonly Hotkeys hotkeys;
-        private readonly GlassButton language, close, copy, mail;
+        private readonly GlassButton language, close, copy, mail, privacyInfo, checkUpdate;
         private readonly GlassButton[] tabs = new GlassButton[4], themes = new GlassButton[3],
             languages = new GlassButton[2], presets = new GlassButton[4], clear = new GlassButton[4];
         private readonly HotkeyRecorder[] recorders = new HotkeyRecorder[4];
@@ -59,6 +59,10 @@ namespace JoshieStill
             mail = Button(() => "", OpenEmail);
             mail.Glyph = "Mail";
             mail.Round = true;
+            privacyInfo = Button(() => L.T("隐私承诺", "Privacy promise"), () => {
+                using (var notice = new PrivacyNotice(false)) notice.Present(this);
+            });
+            checkUpdate = Button(() => L.CheckUpdates, () => UpdateChecker.Check(this));
             Look.Bind(this, delegate {
                 Text = L.Brand + " · " + L.T("设置", "Settings");
                 language.AccessibleName = L.T("切换到英语", "Switch to Simplified Chinese");
@@ -158,6 +162,7 @@ namespace JoshieStill
             foreach (Control item in recorders) item.Visible = page == 1;
             terms.Visible = page == 3;
             copy.Visible = mail.Visible = page >= 2;
+            privacyInfo.Visible = checkUpdate.Visible = page == 2;
             RefreshHealth();
             Invalidate(true);
         }
@@ -172,7 +177,7 @@ namespace JoshieStill
         protected override void MeasureLayout()
         {
             foreach (Control child in Controls) child.Font = Look.Font(12, Dpi, true, false);
-            for (int i = 0; i < tabs.Length; i++) Place(tabs[i], 21 + i * 105, 17, 105, 35);
+            for (int i = 0; i < tabs.Length; i++) Place(tabs[i], 21 + i * 105, 15, 105, 40);
             Place(language, 451, 17, 60, 35);
             Place(close, 518, 17, 33, 35);
             for (int i = 0; i < themes.Length; i++) Place(themes[i], 35 + 166 * i, 147, 156, 41);
@@ -186,13 +191,15 @@ namespace JoshieStill
             Place(terms, 30, 81, 510, 342);
             Place(copy, 130, 444, 268, 34);
             Place(mail, 405, 444, 36, 34);
+            Place(privacyInfo, 115, 394, 162, 33);
+            Place(checkUpdate, 287, 394, 162, 33);
         }
 
         private void CopyEmail()
         {
             try
             {
-                Clipboard.SetDataObject(L.Email, true, 5, 75);
+                CaptureClipboard.CopyText(L.Email);
                 Toast.ShowAt(this, L.T("已复制邮箱", "Email copied"));
             }
             catch (Exception error) { Look.Error(this, L.T("无法复制邮箱", "Could not copy the email address"), error); }
@@ -210,7 +217,7 @@ namespace JoshieStill
         {
             base.OnPaint(e);
             Graphics g = e.Graphics;
-            GlassPaint.Fill(g, Box(19, 15, 425, 39), S(13), Theme.Hover);
+            PaintTrack(g);
             if (page == 0)
             {
                 GlassPaint.Surface(g, Box(20, 84, 530, 129), S(16), Dpi / 96F, true);
@@ -237,23 +244,45 @@ namespace JoshieStill
             if (page == 2)
             {
                 BrandMark.Draw(g, Box(234, 87, 102, 102), false, true);
-                Draw(g, L.Brand, Box(20, 201, 530, 48), 35, true, Theme.Text, true, false);
-                GlassPaint.Fill(g, Box(256, 252, 58, 23), S(11), Theme.Hover);
-                Draw(g, "v1.1", Box(256, 252, 58, 23), 11, true, Theme.Text, true, false);
+                Font heading = Look.Font(34, Dpi, true, false), version = Look.Font(12, Dpi, false, true);
+                const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
+                int brandWidth = TextRenderer.MeasureText(g, L.Brand, heading, Size.Empty, flags).Width;
+                int versionWidth = TextRenderer.MeasureText(g, L.Version, version, Size.Empty, flags).Width;
+                int left = S(285) - (brandWidth + versionWidth + S(13)) / 2;
+                TextRenderer.DrawText(g, L.Brand, heading, new Rectangle(left, S(208), brandWidth + S(2), S(43)), Theme.Text, flags);
+                TextRenderer.DrawText(g, L.Version, version, new Rectangle(left + brandWidth + S(13), S(216), versionWidth + S(2), S(43)),
+                    Theme.Muted, flags);
                 Draw(g, "Still Joshie.", Box(20, 284, 530, 28), 15, false, Theme.Muted, true, false);
-                Draw(g, L.Description, Box(112, 337, 346, 76), 14, false, Theme.Text, true, true);
+                Draw(g, L.Description, Box(96, 319, 378, 62), 14, false, Theme.Text, true, true);
                 Draw(g, L.Copyright, Box(20, 480, 530, 20), 11, false, Theme.Muted, true, false);
             }
         }
 
-        // Each tab paints the part of the same moving indicator behind its label.
-        internal void PaintTab(Graphics g, Control tab)
+        private void PaintTrack(Graphics g)
         {
-            if (Array.IndexOf(tabs, tab) < 0) return;
             GlassPaint.Quality(g);
-            var r = Box(22 + (int)Math.Round(selectedTab * 105), 18, 103, 33);
-            r.Offset(-tab.Left, -tab.Top);
-            GlassPaint.Fill(g, r, S(10), Theme.Selection);
+            GlassPaint.Fill(g, Box(17, 15, 428, 40), S(14), Theme.Hover);
+            GlassPaint.Fill(g, Box(21 + (int)Math.Round(selectedTab * 105), 19, 105, 32), S(10), Theme.EditorSegment);
+        }
+
+        internal void PaintButtonBacking(Graphics g, Control child, Rectangle clip)
+        {
+            float scale = Dpi / 96F;
+            if (NativeSurface) g.FillRectangle(Brushes.Black, clip);
+            else GlassPaint.MatchFill(g, new Rectangle(-child.Left, -child.Top, Width, Height), clip, scale);
+            Rectangle card = Rectangle.Empty;
+            if (page == 0 && Array.IndexOf(themes, child) >= 0) card = Box(20, 84, 530, 129);
+            if (page == 0 && Array.IndexOf(languages, child) >= 0) card = Box(20, 221, 530, 129);
+            if (!card.IsEmpty)
+            {
+                card.Offset(-child.Left, -child.Top);
+                GlassPaint.MatchFill(g, card, clip, scale);
+            }
+            if (Array.IndexOf(tabs, child) < 0) return;
+            var state = g.Save();
+            g.TranslateTransform(-child.Left, -child.Top);
+            PaintTrack(g);
+            g.Restore(state);
         }
 
         private void Draw(Graphics g, string value, Rectangle bounds, int size, bool bold, Color color, bool center, bool wrap)
@@ -295,7 +324,10 @@ namespace JoshieStill
         {
             string name = L.Disclaimer;
             if (AccessibleName == name) return;
-            paragraphs = L.Terms;
+            var terms = L.Terms;
+            paragraphs = new string[terms.Length + 1];
+            paragraphs[0] = L.PrivacyPromise;
+            Array.Copy(terms, 0, paragraphs, 1, terms.Length);
             AccessibleName = name;
             AccessibleDescription = String.Join(Environment.NewLine + Environment.NewLine, paragraphs);
             offset = 0;
@@ -310,22 +342,45 @@ namespace JoshieStill
             int gap = WindowMetrics.Scale(12, dpi);
             int width = Math.Max(1, Width - WindowMetrics.Scale(15, dpi));
             var faces = Look.Font(13, dpi, false, false);
-            var flags = TextFormatFlags.Top | TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak |
-                TextFormatFlags.TextBoxControl | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping;
-            var heights = new int[paragraphs.Length];
-            int height = 0;
+            var flags = TextFormatFlags.Top | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
+                TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping;
+            int leading = Look.Leading(13, dpi), height = 0;
+            var lines = new System.Collections.Generic.List<string>[paragraphs.Length];
             for (int i = 0; i < paragraphs.Length; i++)
             {
-                heights[i] = TextRenderer.MeasureText(g, paragraphs[i], faces, new Size(width, 32767), flags).Height;
-                height += heights[i] + gap;
+                lines[i] = new System.Collections.Generic.List<string>();
+                string remaining = paragraphs[i];
+                while (remaining.Length > 0)
+                {
+                    int lo = 1, hi = remaining.Length;
+                    while (lo < hi)
+                    {
+                        int middle = (lo + hi + 1) / 2;
+                        if (TextRenderer.MeasureText(g, remaining.Substring(0, middle), faces, Size.Empty, flags).Width <= width) lo = middle;
+                        else hi = middle - 1;
+                    }
+                    int length = lo;
+                    if (!L.Chinese && lo < remaining.Length)
+                    {
+                        int word = remaining.LastIndexOf(' ', lo - 1);
+                        if (word > 0) length = word;
+                    }
+                    lines[i].Add(remaining.Substring(0, length));
+                    remaining = remaining.Substring(length).TrimStart();
+                }
+                height += lines[i].Count * leading + gap;
             }
             maximum = Math.Max(0, height - gap - Height);
             offset = Math.Min(offset, maximum);
             int y = -offset;
-            for (int i = 0; i < paragraphs.Length; i++)
+            foreach (var paragraph in lines)
             {
-                TextRenderer.DrawText(g, paragraphs[i], faces, new Rectangle(0, y, width, heights[i]), Theme.Text, flags);
-                y += heights[i] + gap;
+                foreach (string line in paragraph)
+                {
+                    TextRenderer.DrawText(g, line, faces, new Rectangle(0, y, width, leading), Theme.Text, flags);
+                    y += leading;
+                }
+                y += gap;
             }
 
             if (maximum > 0)

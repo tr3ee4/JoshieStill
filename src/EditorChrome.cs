@@ -225,6 +225,7 @@ namespace JoshieStill
             var button = Look.Button(text, (sender, e) => click(), false);
             button.AutoSize = false;
             button.EditorStyle = true;
+            button.MiniGlyph = Controls.Count == 0 ? "Rect" : "Brush";
             button.Quiet = true;
             Controls.Add(button);
             return button;
@@ -249,7 +250,7 @@ namespace JoshieStill
 
         internal void RefreshMetrics(int dpi)
         {
-            Size = new Size(WindowMetrics.Scale(116, dpi), WindowMetrics.Scale(30, dpi));
+            Size = new Size(WindowMetrics.Scale(148, dpi), WindowMetrics.Scale(30, dpi));
             BackColor = Theme.EditorGlass;
             Margin = new Padding(0, 0, WindowMetrics.Scale(10, dpi), 0);
             rect.Bounds = new Rectangle(0, 0, Width / 2, Height);
@@ -272,12 +273,12 @@ namespace JoshieStill
             float u = WindowMetrics.For(this) / 96F;
             GlassPaint.Quality(g);
             using (var paper = new SolidBrush(Theme.EditorGlass)) g.FillRectangle(paper, ClientRectangle);
-            GlassPaint.Fill(g, new RectangleF(0, u, Width, Height - 2 * u), 9 * u, Theme.EditorTrack);
-            var thumb = new RectangleF(2 * u + slide * Width / 2F, 3 * u, Width / 2F - 4 * u, Height - 6 * u);
+            GlassPaint.Fill(g, new RectangleF(0, 0, Width, Height), 14 * u, Theme.EditorTrack);
+            var thumb = new RectangleF(4 * u + slide * (Width / 2F - 4 * u), 4 * u, Width / 2F - 4 * u, Height - 8 * u);
             RectangleF shadow = thumb;
             shadow.Offset(0, u);
-            GlassPaint.Fill(g, shadow, 7 * u, Color.FromArgb(24, Color.Black));
-            GlassPaint.Fill(g, thumb, 7 * u, Theme.EditorSegment);
+            GlassPaint.Fill(g, shadow, 10 * u, Color.FromArgb(24, Color.Black));
+            GlassPaint.Fill(g, thumb, 10 * u, Theme.EditorSegment);
         }
 
         protected override void Dispose(bool disposing)
@@ -401,7 +402,7 @@ namespace JoshieStill
             item.AutoSize = false;
             item.Quiet = true;
             item.EditorStyle = true;
-            item.Glyph = glyph;
+            item.MiniGlyph = glyph == "Check" ? "Apply" : "Dismiss";
             Look.Bind(item, () => item.AccessibleName = label());
             Controls.Add(item);
             return item;

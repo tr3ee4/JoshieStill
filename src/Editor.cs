@@ -5,12 +5,15 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Windows.Forms;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Linq;
 
 namespace JoshieStill
 {
     internal enum Tool
     {
-        Arrow, Rectangle, Ellipse, Pen, Highlight, Text, Badge, Mosaic, Blur, Cover, Crop, Pan
+        Arrow, Rectangle, Ellipse, Pen, Highlight, Text, Badge, Mosaic, Blur, Cover, Crop, Pan, PrivacyBatch
     }
 
     internal sealed class Mark
@@ -20,11 +23,19 @@ namespace JoshieStill
         internal Color Color;
         internal int Size, Number, BrushRadius;
         internal List<Point> Points;
+        internal Rectangle[] Redactions;
+        internal PrivacyStyle RedactionStyle;
         internal string Text;
         internal Rectangle Area { get { return Imaging.RectangleFrom(Start, End, true); } }
 
         internal void Apply(Bitmap bitmap, Bitmap effect = null)
         {
+            if (Tool == Tool.PrivacyBatch)
+            {
+                using (Bitmap basis = Imaging.Cut(bitmap, new Rectangle(Point.Empty, bitmap.Size)))
+                    PrivacyPaint.Apply(basis, bitmap, Redactions, RedactionStyle);
+                return;
+            }
             if (!EffectPaint.Applies(Tool))
             {
                 using (Graphics graphics = Graphics.FromImage(bitmap)) Draw(graphics, false);
@@ -141,6 +152,7 @@ namespace JoshieStill
         internal Bitmap Current { get; private set; }
         internal bool CanUndo { get { return position > 0; } }
         internal bool CanRedo { get { return position < history.Count; } }
+        internal IEnumerable<Mark> AppliedMarks() { for (int i = 0; i < position; i++) yield return history[i]; }
         internal int NextBadge
         {
             get
@@ -210,7 +222,8 @@ namespace JoshieStill
             Bitmap next = Imaging.Cut(basis, new Rectangle(Point.Empty, basis.Size));
             try
             {
-                if (effect != null && EffectPaint.Applies(mark.Tool)) effect.Apply(basis, next, mark);
+                if (mark.Tool == Tool.PrivacyBatch) PrivacyPaint.Apply(basis, next, mark.Redactions, mark.RedactionStyle);
+                else if (effect != null && EffectPaint.Applies(mark.Tool)) effect.Apply(basis, next, mark);
                 else mark.Apply(next);
                 return next;
             }
@@ -257,12 +270,16 @@ namespace JoshieStill
         private readonly Action<Form> openImage;
         private readonly Panel viewport, viewportHost;
         private readonly ImageView canvas;
-        private readonly Label toolStatus, dimensions, zoomLabel, optionsLabel, brushLabel;
+        private readonly Label toolStatus, dimensions, zoomLabel, optionsLabel, brushLabel, versionLabel;
         private readonly GlassSlider sizeChoice, brushSize;
         private readonly EditorCommandBar commands;
         private readonly EditorProperties properties;
         private readonly EffectModeSwitch effectMode;
         private readonly EffectActions effectActions;
+        private readonly PrivacyReview privacy;
+        private readonly Motion scanMotion = new Motion();
+        private CancellationTokenSource privacyJob;
+        private bool reviewing;
         private readonly FlowLayoutPanel brushRow;
         private readonly EffectCache cache = new EffectCache();
         private bool usesBrush, shiftDown;
@@ -288,7 +305,7 @@ namespace JoshieStill
         private Mark pending;
         private Point gestureStart;
 
-        internal Editor(Bitmap image, Icon icon, Action<bool, Form> capture, Action<Form> openImage, Action<Bitmap> pin, Action pinClipboard, Hotkeys hotkeys)
+        internal Editor(Bitmap image, Icon icon, Action<bool, Form> capture, Action<Form> openImage, Action<Bitmap> pin, Action pinClipboard, Hotkeys hotkeys, Action openStudio = null)
         {
             this.capture = capture;
             this.openImage = openImage;
@@ -314,6 +331,8 @@ namespace JoshieStill
                 () => Badge(hotkeys, ShortcutAction.Scroll, "Ctrl+L"));
             AddAction(fileActions, "Open", () => L.Open, () => openImage(this), () => "Ctrl+O");
 
+            if (openStudio != null)
+                AddSecondary(fileActions, "StitchV", () => L.Stitch, openStudio);
             var exportActions = EditorCommandBar.Group();
             AddAction(exportActions, "Copy", () => L.T("复制", "Copy"), Copy, () => "Ctrl+C");
             AddAction(exportActions, "Pin", () => L.T("贴到桌面", "Pin to Desktop"), Pin, () => "Ctrl+D");
@@ -339,6 +358,7 @@ namespace JoshieStill
             redo = IconButton("Redo", () => L.T("重做", "Redo"), () => MoveHistory(1));
             tips.Add(undo, () => undo.AccessibleName, "Ctrl+Z");
             tips.Add(redo, () => redo.AccessibleName, "Ctrl+Y");
+            AddSecondary(groups[2], "Privacy", () => L.Redact, StartPrivacy);
             groups[4].Controls.Add(undo);
             groups[4].Controls.Add(redo);
             commands = new EditorCommandBar(fileActions, groups, exportActions);
@@ -403,6 +423,8 @@ namespace JoshieStill
             tips.Add(effectActions.Apply, () => effectActions.Apply.AccessibleName, "Enter");
             tips.Add(effectActions.Cancel, () => effectActions.Cancel.AccessibleName, "Esc");
             canvas = new ImageView(document, cache) { TabStop = false, Cursor = Cursors.Cross };
+            privacy = new PrivacyReview(ApplyPrivacy, ClosePrivacy, () => canvas.Invalidate());
+            canvas.Privacy = privacy;
             canvas.MouseDown += CanvasDown;
             canvas.MouseMove += CanvasMove;
             canvas.MouseUp += CanvasUp;
@@ -457,9 +479,13 @@ namespace JoshieStill
             zoom.Controls.Add(zoomLabel);
             zoom.Controls.Add(minus);
             zoom.Controls.Add(dimensions);
+            versionLabel = Look.Label(L.Version, Look.Small, Theme.Muted);
+            versionLabel.Margin = new Padding(8, 7, 6, 0);
+            zoom.Controls.Add(versionLabel);
             footer.Controls.Add(zoom, 1, 0);
             layout.Controls.Add(viewportHost);
             layout.Controls.Add(footer);
+            layout.Controls.Add(privacy);
             layout.Controls.Add(properties);
             layout.Controls.Add(commands);
 
@@ -483,6 +509,14 @@ namespace JoshieStill
             button.Primary = primary;
             tips.Add(button, label, key);
             row.Controls.Add(button);
+        }
+
+        private void AddSecondary(Control group, string icon, Func<string> label, Action action)
+        {
+            var button = IconButton("", label, action);
+            button.MiniGlyph = icon;
+            tips.Add(button, label);
+            group.Controls.Add(button);
         }
 
         private static FlowLayoutPanel PropertyGroup()
@@ -530,7 +564,8 @@ namespace JoshieStill
             }
             sizeChoice.Size = brushSize.Size = new Size(WindowMetrics.Scale(150, dpi), WindowMetrics.Scale(30, dpi));
             viewport.BackColor = Theme.Canvas;
-            dimensions.Font = zoomLabel.Font = Look.Font(12, dpi, false, true);
+            dimensions.Font = zoomLabel.Font = versionLabel.Font = Look.Font(12, dpi, false, true);
+            privacy.UpdateState();
             UpdateOptionsLabel();
             RefreshProperties();
             PositionEffectActions();
@@ -595,6 +630,8 @@ namespace JoshieStill
             if (disposing && !cleanedUp)
             {
                 cleanedUp = true;
+                ClosePrivacy();
+                scanMotion.Dispose();
                 tips.Dispose();
                 cache.Dispose();
                 document.Dispose();
@@ -604,6 +641,7 @@ namespace JoshieStill
 
         private void SelectTool(Tool tool)
         {
+            if (reviewing) ClosePrivacy();
             if (!CommitEffect()) return;
             CancelDraft();
             currentTool = tool;
@@ -661,12 +699,13 @@ namespace JoshieStill
 
         private void RefreshProperties()
         {
-            properties.Visible = currentTool != Tool.Cover && currentTool != Tool.Crop && currentTool != Tool.Pan;
+            properties.Visible = !reviewing && currentTool != Tool.Cover && currentTool != Tool.Crop && currentTool != Tool.Pan;
             if (properties.Visible) properties.RefreshMetrics(IsHandleCreated ? WindowMetrics.For(this) : 96);
         }
 
         private bool CanExport()
         {
+            if (reviewing) { Toast.ShowAt(this, L.T("请先应用或关闭脱敏预览。", "Apply or close the redaction review first.")); return false; }
             if (!CommitEffect()) return false;
             return pending == null || !EffectPaint.Applies(pending.Tool);
         }
@@ -764,7 +803,7 @@ namespace JoshieStill
 
         private void CanvasDown(object sender, MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Middle || (e.Button == MouseButtons.Left && currentTool == Tool.Pan))
+            if (e.Button == MouseButtons.Middle || (e.Button == MouseButtons.Left && currentTool == Tool.Pan && !reviewing))
             {
                 panning = true;
                 panPoint = Cursor.Position;
@@ -775,6 +814,20 @@ namespace JoshieStill
             }
             if (e.Button != MouseButtons.Left) return;
             Point point = ToImage(e.Location);
+            if (reviewing)
+            {
+                if (canvas.PrivacyBoxes != null)
+                    for (int i = canvas.PrivacyBoxes.Count - 1; i >= 0; i--)
+                    {
+                        PrivacyBox box = canvas.PrivacyBoxes[i];
+                        if (!privacy.Shows(box) || !box.Bounds.Contains(point)) continue;
+                        box.Selected = !box.Selected;
+                        privacy.UpdateState();
+                        canvas.Invalidate();
+                        break;
+                    }
+                return;
+            }
             bool brush = IsEffect && (usesBrush ^ ((ModifierKeys & Keys.Shift) != 0));
             if (effectSelection != null)
             {
@@ -939,8 +992,88 @@ namespace JoshieStill
             dimensions.Text = document.Current.Width + " × " + document.Current.Height + " px";
         }
 
+        private async void StartPrivacy()
+        {
+            if (reviewing) { ClosePrivacy(); return; }
+            if (!CommitEffect()) return;
+            CancelDraft();
+            reviewing = true;
+            privacy.Start();
+            RefreshProperties();
+            canvas.Cursor = Cursors.Cross;
+            canvas.MoveBrushPointer(null, 0);
+            var ticket = new CancellationTokenSource();
+            privacyJob = ticket;
+            canvas.ScanPhase = 0;
+            if (Theme.Animate)
+                scanMotion.Run(ms => {
+                    if (!reviewing || privacyJob != ticket) return false;
+                    canvas.ScanPhase = (float)(ms % 1550 / 1550);
+                    canvas.Invalidate();
+                    return true;
+                });
+            else canvas.Invalidate();
+            try
+            {
+                using (Bitmap snapshot = Imaging.Cut(document.Current, new Rectangle(Point.Empty, document.Current.Size)))
+                {
+                    PrivacyReport report = await Task.Run(() => PrivacyDetector.Scan(snapshot, ticket.Token));
+                    if (IsDisposed || privacyJob != ticket || ticket.IsCancellationRequested) return;
+                    canvas.PrivacyBoxes = report.Boxes;
+                    privacy.Set(report);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception e)
+            {
+                if (!IsDisposed && privacyJob == ticket)
+                {
+                    ClosePrivacy();
+                    Look.Error(this, L.T("无法扫描图像", "Could not inspect image"), e);
+                }
+            }
+            finally
+            {
+                if (privacyJob == ticket)
+                {
+                    privacyJob = null;
+                    scanMotion.Stop();
+                    canvas.ScanPhase = -1;
+                    canvas.Invalidate();
+                }
+                ticket.Dispose();
+            }
+        }
+
+        private void ClosePrivacy()
+        {
+            if (!reviewing) return;
+            reviewing = false;
+            if (privacyJob != null) { privacyJob.Cancel(); privacyJob = null; }
+            scanMotion.Stop();
+            privacy.Hide();
+            canvas.ScanPhase = -1;
+            canvas.PrivacyBoxes = null;
+            canvas.Cursor = currentTool == Tool.Pan ? Cursors.Hand : Cursors.Cross;
+            RefreshProperties();
+            UpdateBrushCursor();
+            canvas.Invalidate();
+        }
+
+        private void ApplyPrivacy()
+        {
+            Rectangle[] boxes = privacy.Selected();
+            if (boxes.Length == 0) return;
+            if (ApplyMark(new Mark { Tool = Tool.PrivacyBatch, Redactions = boxes, RedactionStyle = privacy.Style }))
+            {
+                ClosePrivacy();
+                Toast.ShowAt(this, L.T("已应用脱敏", "Redactions applied"));
+            }
+        }
+
         private void MoveHistory(int offset)
         {
+            if (reviewing) ClosePrivacy();
             CancelDraft();
             if (offset < 0 && !document.CanUndo || offset > 0 && !document.CanRedo) return;
             try
@@ -1133,6 +1266,7 @@ namespace JoshieStill
                 case Keys.OemCloseBrackets: AdjustSize(1); return true;
                 case Keys.Enter: if (effectSelection != null) { CommitEffect(); return true; } break;
                 case Keys.Escape:
+                    if (reviewing) { ClosePrivacy(); return true; }
                     if (effectSelection != null) { CancelDraft(); SetStatus(() => Hint(currentTool)); return true; }
                     if (pending != null || panning) { canvas.Capture = false; return true; }
                     break;
@@ -1146,6 +1280,9 @@ namespace JoshieStill
         private readonly ImageDocument document;
         internal Mark Preview;
         private readonly EffectCache effects;
+        internal PrivacyReview Privacy;
+        internal List<PrivacyBox> PrivacyBoxes;
+        internal float ScanPhase = -1;
         private Point? brushPointer;
         private int brushRadius;
         internal bool ShowHandles;
@@ -1223,6 +1360,30 @@ namespace JoshieStill
                     using (var border = new Pen(Theme.Accent, 1F / ScaleFactor))
                         graphics.DrawRectangle(border, Preview.Area);
                     SizeHandles.Draw(graphics, Preview.Area, WindowMetrics.For(this) / (96F * ScaleFactor));
+                }
+                graphics.Restore(state);
+            }
+            if (ScanPhase >= 0)
+            {
+                float y = Math.Max(0, (Height - 6) * ScanPhase);
+                var band = new RectangleF(0, y, Math.Max(1, Width), Math.Max(1, WindowMetrics.Scale(26, WindowMetrics.For(this))));
+                using (var glow = new LinearGradientBrush(band, Color.FromArgb(142, Theme.Accent), Color.Transparent, LinearGradientMode.Vertical))
+                    graphics.FillRectangle(glow, band);
+            }
+            if (PrivacyBoxes != null)
+            {
+                var state = graphics.Save();
+                graphics.ScaleTransform(ScaleFactor, ScaleFactor);
+                GlassPaint.Quality(graphics);
+                foreach (PrivacyBox box in PrivacyBoxes)
+                {
+                    if (!Privacy.Shows(box)) continue;
+                    Color amber = Theme.Rgb(0xE6A23A);
+                    if (box.Selected)
+                        using (var tint = new SolidBrush(Color.FromArgb(68, amber))) graphics.FillRectangle(tint, box.Bounds);
+                    using (var edge = new Pen(Color.FromArgb(box.Selected ? 245 : 120, amber), 1.35F / ScaleFactor)
+                        { DashStyle = box.Selected ? DashStyle.Solid : DashStyle.Dash })
+                        graphics.DrawRectangle(edge, box.Bounds);
                 }
                 graphics.Restore(state);
             }

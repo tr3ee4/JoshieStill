@@ -12,8 +12,9 @@ using Timer = System.Windows.Forms.Timer;
 [assembly: System.Reflection.AssemblyTitle("Joshie Still")]
 [assembly: System.Reflection.AssemblyProduct("Joshie Still")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Joshie")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion(JoshieStill.L.AssemblyVersion)]
+[assembly: System.Reflection.AssemblyFileVersion(JoshieStill.L.AssemblyVersion)]
+[assembly: System.Reflection.AssemblyInformationalVersion(JoshieStill.L.Version)]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace JoshieStill
@@ -93,13 +94,16 @@ namespace JoshieStill
         private readonly List<PinWindow> pins = new List<PinWindow>();
         private readonly NotifyIcon tray;
         private readonly Icon appIcon;
-        private readonly GlassCard regionCard, longCard;
-        private readonly GlassButton regionButton, longButton, openButton, aboutButton, closeButton;
+        private readonly GlassCard regionCard, longCard, stitchCard;
+        private readonly GlassButton regionButton, longButton, stitchButton, openButton, aboutButton, closeButton;
         private readonly TrayMenu trayMenu;
+        private readonly PrivacyBadge privacyBadge;
+        private readonly GlassHints privacyHint = new GlassHints();
         private Icon trayIcon;
         private bool trayWasDark, refreshPending, cleanedUp;
         private int traySize;
         private SettingsDialog about;
+        private StitchStudio studio;
         private bool busy, quitting;
         private LongCapture session;
         private List<Form> hidden;
@@ -113,6 +117,15 @@ namespace JoshieStill
             Icon = appIcon;
             regionCard = new GlassCard { Radius = 16 };
             longCard = new GlassCard { Radius = 16 };
+            stitchCard = new GlassCard { Radius = 16 };
+            stitchCard.Paint += delegate(object sender, PaintEventArgs e) {
+                DrawLabel(e.Graphics, L.Stitch, 13, 10, 280, 26, 17, true, Theme.Text);
+                DrawLabel(e.Graphics, L.T("导入多图，调整接缝与设备栏", "Import images and adjust seams and device bars"),
+                    13, 39, 369, 19, 12, false, Theme.Muted);
+            };
+            stitchButton = Look.Button(() => L.T("打开拼接工作台", "Open Studio"), delegate { OpenStudio(); }, false);
+            stitchButton.MiniGlyph = "StitchV";
+            stitchCard.Controls.Add(stitchButton);
             hotkeys.Invoked += OnShortcut;
             regionCard.Paint += delegate(object sender, PaintEventArgs e) {
                 DrawCard(e.Graphics, L.T("框选截图", "Region capture"),
@@ -131,8 +144,12 @@ namespace JoshieStill
             closeButton.Round = true;
             regionCard.Controls.Add(regionButton);
             longCard.Controls.Add(longButton);
-            Controls.AddRange(new Control[] { regionCard, longCard, openButton, aboutButton, closeButton });
+            Controls.AddRange(new Control[] { regionCard, longCard, stitchCard, openButton, aboutButton, closeButton });
 
+            privacyBadge = new PrivacyBadge();
+            Controls.Add(privacyBadge);
+            privacyHint.Add(privacyBadge, () => L.T("截屏、脱敏和拼接均在本地运行。仅手动检查更新会联网。",
+                "Capture and editing stay local. Update checks run only when requested."));
             trayMenu = new TrayMenu();
             trayMenu.Add(() => L.T("打开 Joshie Still", "Open Joshie Still"), ShowHome);
             MenuShortcut(ShortcutAction.Region, () => L.T("框选截图", "Region Capture"), () => StartCapture(false, this));
@@ -141,6 +158,7 @@ namespace JoshieStill
             var cancelScroll = MenuShortcut(ShortcutAction.CancelScroll, () => L.T("取消长截图", "Cancel Scroll Capture"), () => { if (session != null) session.Cancel(); });
             trayMenu.Opening += delegate { cancelScroll.Enabled = session != null; };
             trayMenu.Add(() => L.Open, delegate { OpenImage(this); });
+            trayMenu.Add(() => L.Stitch, OpenStudio);
             trayMenu.Items.Add(new ToolStripSeparator());
             var appearance = trayMenu.Add(() => L.T("外观", "Appearance"), null);
             trayMenu.AddChoice(appearance, () => L.T("跟随系统", "Follow System"), () => Preferences.Theme == "system", () => Preferences.SetTheme("system"));
@@ -153,9 +171,10 @@ namespace JoshieStill
             trayMenu.Add(() => L.T("快捷键设置", "Shortcut Settings"), () => ShowSettings(1));
             trayMenu.Add(() => L.About + " " + L.Brand, () => ShowSettings(2));
             trayMenu.Add(() => L.Disclaimer, () => ShowSettings(3));
+            trayMenu.Add(() => L.CheckUpdates, () => UpdateChecker.Check(this));
             trayMenu.Items.Add(new ToolStripSeparator());
             trayMenu.Add(() => L.T("退出", "Quit"), Quit);
-            tray = new NotifyIcon { Text = L.Brand, ContextMenuStrip = trayMenu };
+            tray = new NotifyIcon { Text = L.Brand + " " + L.Version, ContextMenuStrip = trayMenu };
             tray.DoubleClick += delegate { ShowHome(); };
             tray.Visible = true;
             Preferences.SaveFailed += ReportPreferenceError;
@@ -164,10 +183,20 @@ namespace JoshieStill
                 RefreshTrayIcon();
                 if (IsHandleCreated) MeasureLayout();
             });
-            OpenAt(new Size(584, 333), Screen.FromPoint(Cursor.Position).WorkingArea, null);
+            OpenAt(new Size(584, 441), Screen.FromPoint(Cursor.Position).WorkingArea, null);
         }
 
         protected override bool DragAnywhere { get { return true; } }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (!Preferences.PrivacyAcknowledged)
+                BeginInvoke((MethodInvoker)delegate {
+                    if (IsDisposed || Preferences.PrivacyAcknowledged || busy || quitting) return;
+                    using (var notice = new PrivacyNotice(true)) notice.Present(this);
+                });
+        }
 
         protected override void MeasureLayout()
         {
@@ -175,10 +204,13 @@ namespace JoshieStill
             Place(longCard, 298, 92, 270, 150);
             Place(regionButton, 12, 69, 246, 34);
             Place(longButton, 12, 69, 246, 34);
-            Place(openButton, 16, 251, 122, 34);
-            Place(aboutButton, 145, 251, 78, 34);
+            Place(stitchCard, 16, 251, 552, 68);
+            Place(stitchButton, 388, 16, 152, 34);
+            Place(openButton, 16, 330, 122, 34);
+            Place(aboutButton, 145, 330, 78, 34);
             Place(closeButton, 532, 22, 34, 32);
-            foreach (Control button in new[] { regionButton, longButton, openButton, aboutButton, closeButton })
+            Place(privacyBadge, 16, 402, 295, 21);
+            foreach (Control button in new[] { regionButton, longButton, stitchButton, openButton, aboutButton, closeButton })
                 button.Font = Look.Font(13, Dpi, true, false);
         }
 
@@ -216,7 +248,9 @@ namespace JoshieStill
                 ? L.T("剪贴板贴图", "Pin clipboard image") + (hotkeys.Get(ShortcutAction.ClipboardPin).Disabled ? "" :
                     "   ·   " + hotkeys.Label(ShortcutAction.ClipboardPin))
                 : L.T("部分快捷键被占用，可在设置中更改。", "Some shortcuts are unavailable. Change them in Settings.");
-            DrawLabel(e.Graphics, text, 18, 296, 545, 23, 12, false, Theme.Muted);
+            DrawLabel(e.Graphics, text, 18, 373, 460, 23, 12, false, Theme.Muted);
+            TextRenderer.DrawText(e.Graphics, L.Version, Look.Font(11, Dpi, false, true), new Rectangle(S(475), S(373), S(85), S(23)),
+                Theme.Muted, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
         }
 
         private void RefreshTrayIcon()
@@ -321,6 +355,7 @@ namespace JoshieStill
             foreach (Editor editor in editors.ToArray()) editor.Close();
             foreach (PinWindow pin in pins.ToArray()) pin.Close();
             if (about != null) about.Close();
+            if (studio != null) studio.Close();
             Close();
         }
 
@@ -330,17 +365,28 @@ namespace JoshieStill
             {
                 cleanedUp = true;
                 Preferences.SaveFailed -= ReportPreferenceError;
+                privacyHint.Dispose();
                 if (session != null) { session.Dispose(); session = null; }
                 if (tray != null) { tray.Visible = false; tray.Dispose(); }
                 if (trayMenu != null) trayMenu.Dispose();
                 if (trayIcon != null) trayIcon.Dispose();
                 if (about != null) about.Dispose();
+                if (studio != null) studio.Dispose();
                 hotkeys.Dispose();
                 foreach (PinWindow pin in pins.ToArray()) pin.Dispose();
                 foreach (Editor editor in editors.ToArray()) editor.Dispose();
                 if (appIcon != null) appIcon.Dispose();
             }
             base.Dispose(disposing);
+        }
+
+        private void OpenStudio()
+        {
+            if (busy || quitting) return;
+            if (studio != null && !studio.IsDisposed) { studio.Show(); studio.Activate(); return; }
+            studio = new StitchStudio(ShowEditor);
+            studio.Icon = appIcon;
+            studio.Present();
         }
 
         internal void OpenImage(Form owner)
@@ -360,7 +406,7 @@ namespace JoshieStill
             Editor editor = null;
             try
             {
-                editor = new Editor(bitmap, appIcon, StartCapture, OpenImage, PinImage, PinClipboard, hotkeys);
+                editor = new Editor(bitmap, appIcon, StartCapture, OpenImage, PinImage, PinClipboard, hotkeys, OpenStudio);
                 editors.Add(editor);
                 editor.FormClosed += delegate { editors.Remove(editor); };
                 editor.Show();
@@ -420,6 +466,7 @@ namespace JoshieStill
                 if (editor.Visible) hidden.Add(editor);
             foreach (PinWindow pin in pins) if (pin.Visible) hidden.Add(pin);
             if (about != null && about.Visible) hidden.Add(about);
+            if (studio != null && studio.Visible) hidden.Add(studio);
             foreach (Form form in hidden) form.Hide();
             Bitmap result = null;
             CaptureAction action = CaptureAction.Edit;
@@ -434,7 +481,8 @@ namespace JoshieStill
                     if (selector.ShowDialog() != DialogResult.OK) return;
                     action = selector.Action;
                     Rectangle region = selector.Selection;
-                    result = Imaging.Cut(view, region);
+                    if (!longMode && action == CaptureAction.Copy) return;
+                    result = selector.TakeImage();
                     region.Offset(desktop.Location);
                     if (longMode)
                     {
@@ -470,10 +518,6 @@ namespace JoshieStill
             {
                 switch (action)
                 {
-                    case CaptureAction.Copy:
-                        Imaging.Copy(image);
-                        Toast.ShowAt(ActiveForm, L.T("已复制截图", "Capture copied"));
-                        break;
                     case CaptureAction.Pin:
                         PinImage(image);
                         image = null;

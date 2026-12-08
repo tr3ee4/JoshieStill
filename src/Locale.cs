@@ -12,16 +12,19 @@ namespace JoshieStill
         internal static event Action<Exception> SaveFailed;
         internal static string Language { get; private set; }
         internal static string Theme { get; private set; }
+        internal static bool PrivacyAcknowledged { get; private set; }
 
         internal static void Load()
         {
             Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? "zh-CN" : "en-US";
             Theme = "system";
+            PrivacyAcknowledged = false;
             try
             {
                 using (var key = Registry.CurrentUser.OpenSubKey(Store))
                 {
                     if (key == null) return;
+                    PrivacyAcknowledged = String.Equals(key.GetValue("PrivacyAcknowledged") as string, "1", StringComparison.Ordinal);
                     string language = key.GetValue("Language") as string;
                     string theme = key.GetValue("Theme") as string;
                     if (language == "zh-CN" || language == "en-US") Language = language;
@@ -56,16 +59,25 @@ namespace JoshieStill
             if (handler != null) handler(null, EventArgs.Empty);
         }
 
-        private static void Save(string key, string value)
+        internal static bool AcknowledgePrivacy()
+        {
+            if (PrivacyAcknowledged) return true;
+            PrivacyAcknowledged = Save("PrivacyAcknowledged", "1");
+            return PrivacyAcknowledged;
+        }
+
+        private static bool Save(string key, string value)
         {
             try
             {
                 using (var settings = Registry.CurrentUser.CreateSubKey(Store))
                     settings.SetValue(key, value, RegistryValueKind.String);
+                return true;
             }
             catch (UnauthorizedAccessException error) { ReportSaveFailure(error); }
             catch (SecurityException error) { ReportSaveFailure(error); }
             catch (System.IO.IOException error) { ReportSaveFailure(error); }
+            return false;
         }
 
         private static void ReportSaveFailure(Exception error)
@@ -77,8 +89,22 @@ namespace JoshieStill
 
     internal static class L
     {
+        internal const string AssemblyVersion = "1.2.0.0";
+        internal const string Version = "v1.2.0";
+        internal static string Stitch { get { return T("图片拼接", "Stitch Studio"); } }
+        internal static string Redact { get { return T("智能脱敏", "Auto Redact"); } }
         internal const string Brand = "Joshie Still";
         internal const string Email = "tr3ee4@gmail.com";
+        internal static string CheckUpdates { get { return T("检查更新", "Check for Updates"); } }
+        internal static string PrivacyBadge { get { return T("100% 本地离线 · 隐私隔离", "100% local · Privacy isolated"); } }
+        internal static string PrivacyPromise
+        {
+            get
+            {
+                return T("本地运行 · 绝不上传您的隐私。Joshie Still 的截屏、标注、智能脱敏、长图拼接与文件保存均 100% 在您的设备本地完成，核心功能与本地文件目录彻底与网络隔离。本软件不收集任何账号信息、设备标识、剪贴板记录或图片内容，亦无任何后台统计与遥测。唯一联网行为仅发生在您手动点击「检查更新」时，向 GitHub 官方代码仓库发起一次只读版本查询，不附带任何个人或本地数据。",
+                    "Local-First · Zero Privacy Uploads. All capturing, annotation, smart redaction, stitching, and file saving in Joshie Still run 100% locally on your device. Core workflows and local storage are strictly isolated from the network—zero telemetry, zero analytics, and zero uploads of your screenshots, clipboard, or file paths. The only network access occurs solely when you manually click \"Check for Updates\" to run a read-only version query against the official GitHub repository, transmitting no personal or device data.");
+            }
+        }
         internal static bool Chinese { get { return Preferences.Language == "zh-CN"; } }
         internal static string T(string zh, string en) { return Chinese ? zh : en; }
         private static readonly string[] ColorsZh =

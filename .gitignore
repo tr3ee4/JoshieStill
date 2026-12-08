@@ -1,8 +1,18 @@
-# Build output — executables are distributed via GitHub Releases, not committed
+# Build output — binaries are distributed via GitHub Releases, never committed
 *.exe
 *.exe.config
+*.apk
+*.aab
+*.pdb
+*.obj
+release/
 .icon-builder-*.exe
 *.ico.tmp
+
+# Android build artifacts
+android/.gradle/
+android/app/build/
+android/local.properties
 
 # OS / editor
 .DS_Store

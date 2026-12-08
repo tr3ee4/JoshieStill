@@ -1,27 +1,46 @@
 # Changelog
 
-版本号遵循 Semantic Versioning (SemVer)。
+All notable changes to **Joshie Still** will be documented in this file.
+*Still Joshie.*
 
-## [v1.1.0] - 2026-12-08
+The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-编辑器 UI 重构版。在 v1.0.0 基础上向后兼容地新增与打磨编辑器界面（SemVer 次版本），截图、长截图与贴图行为不变：
+> Roadmap: **v1.2.1** is planned for **2026-12-31**. The Android client, originally planned alongside this release, is postponed for further testing and is expected to launch in **February 2027**.
 
-- 新增 `EditorChrome.cs`：编辑器顶部命令栏按「文件 / 工具 / 导出」分组，窗口变窄时自动折行；新增属性面板、矩形/画笔分段切换控件
-- 九色标注色盘：珊瑚红、活力橙、琥珀黄、翡翠绿、清透青、系统蓝、鸢尾紫、炭墨黑、纯净白，色点保持单行排列，带无障碍名称（中英双语）
-- 马赛克 / 模糊交互改版：支持连续画笔、滑块实时预览；矩形选区在开始下一框、点空白处、切换工具或按 Enter 时自动应用，选区旁新增 ✓ / ✕ 按钮
-- 「高亮」更名为「荧光笔（Highlighter）」
-- 新增编辑器专用主题色（EditorGlass / EditorTrack / EditorSegment / EditorDivider），深浅主题与 100% / 125% / 150% DPI 下重新校准图标与布局
+## [1.2.0] - 2026-12-08
 
-## [v1.0.0] - 2026-12-08
+### Added
+- **Quick Capture Bar — Pre-Copy & In-Place Redaction**: Releasing a region selection now pre-copies the image (clipboard snapshot with automatic restore of your previous clipboard content on cancel). Mosaic, Blur, and Auto-Redaction can be applied in place, then **✓ Done** (right-side, thumb-friendly) or **Enter** copies the final image.
+- **Offline Smart Privacy Auto-Redaction (Windows)**: A fully local hybrid engine — Windows built-in offline `Windows.Media.Ocr` (via reflection, no extra dependency) plus regex + checksum validators (Chinese phone numbers, 18-digit IDs with ISO 7064 check digit, bank cards with Luhn validation, emails, API tokens/secrets) and pure GDI+/LockBits CV detectors (QR finder patterns, chat avatar columns, device chrome bars). Detections appear as amber glass boxes in a review panel with category filters and one-click batch mosaic/blur/frost application (`PrivacyDetector.cs`, `PrivacyVision.cs`, `PrivacyReview.cs`).
+- **Image Stitching Studio**: 4 modes — **Vertical Seamless**, **Horizontal Seamless**, **Unified-Width Pure Stack** (auto-scales mixed resolutions, no black bars), and **Movie Subtitle Stitch**. **Auto-Trim Device Chrome** detects and crops status bars, notches, gesture bars, taskbars, and fixed chat headers/footers. The preview supports wheel zoom and draggable seam handles for pixel-level micro-adjustment (`StitchImaging.cs`, `StitchStudio.cs`, `StitchPreview.cs`).
+- **First-Launch Privacy Promise Card**: A one-time onboarding card states the local-first promise before first use (`PrivacyNotice.cs`).
+- **Manual Update Checker**: Tray and Settings gain "Check for Updates". It is the app's **only** network feature — a manual, read-only WinHTTP query to `https://api.github.com/repos/tr3ee4/JoshieStill/releases/latest`, with cookies, redirects, and authentication disabled (`UpdateChecker.cs`, bound to `tr3ee4/JoshieStill`).
+- **Secondary Context Menu Vector Icons**: A unified 16×16 GDI+ vector icon set for secondary submenus (redaction shapes/styles, stitch modes, chrome trim, seam adjustment, frame ordering) (`SecondarySymbols.cs`).
+- **In-App Versioning**: Unified `v1.2.0` (assembly `1.2.0.0`, centralized in `Locale.cs`) across the launcher, editor status, tray tooltip, and Settings/About.
 
-首个公开版本（程序内显示 v1.0，程序集版本 1.0.0.0）。
+### Changed
+- **Typography Redesign**: Rebuilt font stack — Latin: `Segoe UI Variable Display` (large) / `Segoe UI Variable Text` (body) with `Segoe UI` fallback; CJK fallback chain: `PingFang SC` → `HarmonyOS Sans SC` → `MiSans` → `Source Han Sans SC` → `Microsoft YaHei UI`. Line height standardized to **1.45×** (`ThemeTokens.cs`).
+- **Directional Specular Borders & Artifact Cleanup**: Top-lit gradient glass rims (`LinearGradientBrush`), concentric 4px segmented-control padding, and removal of rectangular artifacts behind rounded buttons.
+- **Editor Iconography & 9-Color Palette**: Primary tools grouped into ergonomic clusters with distinct Pen vs. Highlighter, Teardrop Blur, graded Mosaic, and Redact icons; calibrated 9-color annotation palette (7 functional colors + Charcoal Black & Pure White).
+- **Frictionless Mosaic & Blur**: No blocking Apply/Cancel bar — brush strokes commit on mouse-up; rectangular redactions enter an 8-handle soft-adjust state with a floating ✓ / ✕ micro-pill.
+- **License**: Joshie Still is now released under the **MIT License** (previously All Rights Reserved).
 
-- 区域截图：选区八控点调整，复制 / 贴图 / 保存 / 编辑，`C` 键取色（HEX）
-- 滚动长截图：自动滚屏 + 手动接管，固定顶/底栏对齐检测，补拍与退回帧，单边 24,000 px / 总计 4,200 万像素上限
-- 剪贴板贴图与桌面贴图：缩放、透明度、双击再编辑
-- 标注编辑器：箭头、形状、画笔、文字、序号、高亮、纯黑遮挡、裁剪；马赛克与模糊（矩形 / 画笔双模式）
-- 全局快捷键：可录制、可清除、冲突行内提示，含左手与功能键两套预设
-- 界面：中英双语、深浅主题、Win11 DWM 毛玻璃 / 旧版亚克力回退、PerMonitorV2 DPI
-- 反馈联络：tr3ee4@gmail.com（设置页内可一键复制邮箱或唤起邮件客户端）
+### Notes
+- **Android client postponed**: The Android app (Kotlin / Jetpack Compose) is not part of this release; it is in testing and expected in **February 2027**. No APK is attached to v1.2.0.
 
-适配：Windows 10 / 11 · .NET Framework 4.7.2+ · AnyCPU
+## [1.1.0] - 2026-12-08
+
+### Added
+- **EditorChrome**: Grouped editor command bar (File / Tools / Export) that wraps on narrow windows, a properties panel, and a segmented Rectangle/Brush switch.
+- **Nine-Color Annotation Palette**: Coral Red, Vibrant Orange, Amber Yellow, Jade Green, Clear Cyan, System Blue, Iris Purple, Charcoal Black, Pure White — single-row dots with bilingual accessible names.
+
+### Changed
+- Mosaic & Blur now support continuous brush strokes with live slider preview; rectangular selections auto-apply when starting the next rectangle, clicking outside, switching tools, or pressing Enter, with ✓ / ✕ buttons beside the selection.
+- "Highlight" renamed to "Highlighter".
+- New editor theme tokens (EditorGlass / EditorTrack / EditorSegment / EditorDivider), recalibrated for light/dark themes and 100% / 125% / 150% DPI.
+
+## [1.0.0] - 2026-12-08
+
+### Added
+- First public release: region capture (`Ctrl+Alt+A`), scrolling capture (`Ctrl+Alt+L`, up to 24,000 px per side / 42 MP total), clipboard pinning (`Ctrl+Alt+P`), annotation editor (arrows, shapes, pen, text, numbering, highlighter, redaction, crop; mosaic & blur in Rectangle/Brush modes), recordable global hotkeys with presets, bilingual zh-CN / en-US UI, light/dark themes, PerMonitorV2 DPI, Windows 11 DWM glass with acrylic fallback.
+- Contact & feedback: tr3ee4@gmail.com (in-app copy-email and mailto actions in Settings).

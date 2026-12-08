@@ -41,7 +41,8 @@ namespace JoshieStill
 
         internal static Bitmap Read(string path)
         {
-            using (Image image = Image.FromFile(path))
+            using (var file = new FileStream(LocalMediaPath(path), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (Image image = Image.FromStream(file, false, true))
             {
                 return Flatten(image);
             }
@@ -59,18 +60,7 @@ namespace JoshieStill
                 Math.Max(first.X, second.X) + end, Math.Max(first.Y, second.Y) + end);
         }
 
-        internal static void Copy(Bitmap bitmap)
-        {
-            using (var png = new MemoryStream())
-            {
-                bitmap.Save(png, ImageFormat.Png);
-                png.Position = 0;
-                var data = new DataObject();
-                data.SetData("PNG", false, png);
-                data.SetImage(bitmap);
-                Clipboard.SetDataObject(data, true, 4, 90);
-            }
-        }
+        internal static void Copy(Bitmap bitmap) { CaptureClipboard.CopyImage(bitmap); }
 
         internal static Bitmap ClipboardImage()
         {
@@ -113,12 +103,12 @@ namespace JoshieStill
                 Title = L.T("保存图片", "Save Image"),
                 FileName = L.T("截图_", "Capture_") + DateTime.Now.ToString("yyyyMMdd_HHmmss"),
                 Filter = L.T("PNG 图像", "PNG image") + " (*.png)|*.png|" + L.T("JPEG 图像", "JPEG image") + " (*.jpg)|*.jpg;*.jpeg",
-                DefaultExt = "png", AddExtension = true, OverwritePrompt = true
+                DefaultExt = "png", AddExtension = true, OverwritePrompt = true, RestoreDirectory = true
             })
             {
                 while (dialog.ShowDialog(owner) == DialogResult.OK)
                 {
-                    path = dialog.FileName;
+                    path = LocalMediaPath(dialog.FileName);
                     string extension = Path.GetExtension(path);
                     bool png = extension.Equals(".png", StringComparison.OrdinalIgnoreCase);
                     bool jpg = extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
@@ -127,7 +117,7 @@ namespace JoshieStill
                     if (!png && !jpg)
                     {
                         path += jpeg ? ".jpg" : ".png";
-                        if (File.Exists(path))
+                        if (File.Exists(LocalMediaPath(path)))
                         {
                             // Return to the native overwrite prompt for the actual output path.
                             dialog.FileName = path;
@@ -141,7 +131,38 @@ namespace JoshieStill
             }
         }
 
+        internal static string LocalMediaPath(string path)
+        {
+            string full = Path.GetFullPath(path);
+            string root = Path.GetPathRoot(full);
+            var error = L.T("请选择本地磁盘上的普通文件。网络路径、链接和重解析点不可用于图片读写。",
+                "Use a regular file on a local drive. Network paths, links, and reparse points are unavailable for images.");
+            if (root == null || root.Length != 3 || root[1] != ':' || root[2] != '\\' || full.IndexOf(':', 2) >= 0)
+                throw new IOException(error);
+            DriveType kind = new DriveInfo(root).DriveType;
+            if (kind != DriveType.Fixed && kind != DriveType.Removable && kind != DriveType.Ram && kind != DriveType.CDRom)
+                throw new IOException(error);
+            string current = root;
+            foreach (string piece in full.Substring(root.Length).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Path.Combine(current, piece);
+                try
+                {
+                    if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) throw new IOException(error);
+                }
+                catch (FileNotFoundException) { break; }
+                catch (DirectoryNotFoundException) { break; }
+            }
+            return full;
+        }
+
         internal static void Save(Bitmap bitmap, string path, bool jpeg)
+        {
+            path = LocalMediaPath(path);
+            using (Bitmap pixels = Flatten(bitmap)) SavePixels(pixels, path, jpeg);
+        }
+
+        private static void SavePixels(Bitmap bitmap, string path, bool jpeg)
         {
             if (!jpeg)
             {

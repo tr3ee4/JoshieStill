@@ -83,18 +83,28 @@ namespace JoshieStill
             string key = String.Format("{0}/{1}/{2}/{3}/{4}", pixels, dpi, bold, mono, L.Chinese);
             Font font;
             if (Fonts.TryGetValue(key, out font)) return font;
-            string[] families = mono ? new[] { "Consolas", "Courier New" } : L.Chinese
-                ? new[] { "Microsoft YaHei UI", "Segoe UI" }
-                : new[] { pixels <= 12 ? "Segoe UI Variable Small" : "Segoe UI Variable Text", "Segoe UI" };
+
+            string[] families = mono ? new[] { "Cascadia Mono", "Consolas", "Courier New" } : L.Chinese ?
+                new[] { "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Microsoft YaHei UI", "Segoe UI" } :
+                new[] { pixels >= 21 ? "Segoe UI Variable Display" : "Segoe UI Variable Text", "Segoe UI" };
             foreach (string family in families)
             {
-                font = new Font(family, pixels * dpi / 96F, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+
+                if (bold && !mono)
+                {
+                    font = new Font(family + " Semibold", pixels * dpi / 96F, FontStyle.Regular, GraphicsUnit.Pixel);
+                    if (font.Name.Equals(family + " Semibold", StringComparison.OrdinalIgnoreCase)) return Fonts[key] = font;
+                    font.Dispose();
+                }
+                font = new Font(family, pixels * dpi / 96F, FontStyle.Regular, GraphicsUnit.Pixel);
                 if (font.Name.StartsWith(family, StringComparison.OrdinalIgnoreCase) || family == families[families.Length - 1])
                     return Fonts[key] = font;
                 font.Dispose();
             }
             throw new InvalidOperationException();
         }
+
+        internal static int Leading(int pixels, int dpi) { return (int)Math.Ceiling(pixels * 1.45F * dpi / 96F); }
 
         internal static void DisposeFonts()
         {
@@ -188,7 +198,18 @@ namespace JoshieStill
             using (var pen = new Pen(Theme.Outer, unit)) g.DrawPath(pen, path);
             r.Inflate(-unit, -unit);
             using (var path = Round(r, radius - unit))
-            using (var pen = new Pen(Theme.Inner, unit)) g.DrawPath(pen, path);
+
+            using (var rim = new LinearGradientBrush(r, Color.FromArgb(Theme.Dark ? 56 : 224, Color.White),
+                Color.FromArgb(Theme.Dark ? 10 : 71, Color.White), LinearGradientMode.Vertical))
+            using (var pen = new Pen(rim, unit)) g.DrawPath(pen, path);
+        }
+
+        internal static void MatchFill(Graphics g, Rectangle area, Rectangle clip, float unit)
+        {
+            var inside = new RectangleF(area.X + unit * .5F, area.Y + unit * .5F, Math.Max(1, area.Width - unit),
+                Math.Max(1, area.Height - unit));
+            using (var fill = new LinearGradientBrush(inside, Theme.Layer, Theme.Surface, LinearGradientMode.Vertical))
+                g.FillRectangle(fill, clip);
         }
 
         internal static Rectangle Contain(Rectangle r, Rectangle work)
