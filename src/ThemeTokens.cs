@@ -84,13 +84,16 @@ namespace JoshieStill
             Font font;
             if (Fonts.TryGetValue(key, out font)) return font;
 
-            string[] families = mono ? new[] { "Cascadia Mono", "Consolas", "Courier New" } : L.Chinese ?
-                new[] { "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Microsoft YaHei UI", "Segoe UI" } :
-                new[] { pixels >= 21 ? "Segoe UI Variable Display" : "Segoe UI Variable Text", "Segoe UI" };
+            // Unified cross-script stack (calibrated 2026-12-08): HarmonyOS Sans SC first so Latin
+            // and CJK share one typeface with aligned baselines where installed; Segoe UI Variable
+            // was dropped — variable fonts render soft under GDI+ and its Latin cap height steps
+            // against CJK face boxes. Titles (>= 20px) and bold text take the Semibold weight.
+            string[] families = mono ? new[] { "Cascadia Mono", "Consolas", "Courier New" } :
+                new[] { "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "PingFang SC", "Source Han Sans SC", "Segoe UI" };
             foreach (string family in families)
             {
 
-                if (bold && !mono)
+                if ((bold || pixels >= 20) && !mono)
                 {
                     font = new Font(family + " Semibold", pixels * dpi / 96F, FontStyle.Regular, GraphicsUnit.Pixel);
                     if (font.Name.Equals(family + " Semibold", StringComparison.OrdinalIgnoreCase)) return Fonts[key] = font;
