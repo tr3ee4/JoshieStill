@@ -64,6 +64,20 @@ Auto-scroll with manual takeover and frame undo, up to 24,000 px per side / 42 M
 
 **标注编辑器 — Annotation Editor**：箭头、形状、画笔、文字、序号、荧光笔、纯黑遮挡与裁剪；马赛克与模糊支持矩形/画笔双模式、连续画笔与实时预览。分组命令栏、九色标注色盘、重构的字体排印（Segoe UI Variable + 中文字体回退链、1.45 倍行距）。
 
+## 界面一览 / Screenshots
+
+<div align="center">
+
+<img src="docs/assets/shots/main-window-zh.png" alt="主窗口（中文）" width="49%"> <img src="docs/assets/shots/main-window-en.png" alt="Main window (English)" width="49%">
+
+<sub>主窗口 — 中文 / English</sub>
+
+<img src="docs/assets/shots/settings-shortcuts-zh.png" alt="快捷键设置（中文）" width="49%"> <img src="docs/assets/shots/settings-shortcuts-en.png" alt="Shortcut settings (English)" width="49%">
+
+<sub>快捷键设置 — 可录制、带预设 / Shortcut settings — recordable hotkeys with presets</sub>
+
+</div>
+
 ## 适配 / Compatibility
 
 | 维度 / Aspect | 要求 / Requirement |

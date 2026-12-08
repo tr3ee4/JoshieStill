@@ -65,6 +65,20 @@ Auto-scroll with manual takeover, Space for an extra frame, Undo Frame — up to
 **Annotation Editor — 标注编辑器**: arrows, shapes, pen, text, numbering, highlighter, solid redaction, and crop; pixelate and blur in Rectangle and Brush modes with continuous strokes and live preview. Grouped command bar, nine-color palette, redesigned typography (Segoe UI Variable + CJK fallback chain, 1.45× line height).
 箭头、形状、画笔、文字、序号、荧光笔、纯黑遮挡与裁剪；分组命令栏、九色色盘与重构的字体排印。
 
+## Screenshots / 界面一览
+
+<div align="center">
+
+<img src="docs/assets/shots/main-window-en.png" alt="Main window (English)" width="49%"> <img src="docs/assets/shots/main-window-zh.png" alt="主窗口（中文）" width="49%">
+
+<sub>Main window — English / 中文</sub>
+
+<img src="docs/assets/shots/settings-shortcuts-en.png" alt="Shortcut settings (English)" width="49%"> <img src="docs/assets/shots/settings-shortcuts-zh.png" alt="快捷键设置（中文）" width="49%">
+
+<sub>Shortcut settings — recordable hotkeys with presets / 快捷键设置 — 可录制、带预设</sub>
+
+</div>
+
 ## Compatibility / 适配
 
 | Aspect / 维度 | Requirement / 要求 |
