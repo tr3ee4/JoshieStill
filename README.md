@@ -1,17 +1,15 @@
 <div align="center">
 
-# Joshie Still
-
-### Region Capture · Scrolling Capture · Stitching · Auto-Redaction
+<img src="docs/assets/banner.svg" alt="Joshie Still — Capture · Stitch · Redact" width="100%">
 
 *A restrained, native frosted-glass capture, stitching, and privacy redaction tool for Windows.*
 *轻量、克制的 Windows 原生毛玻璃截图、拼接与隐私脱敏工具。*
 
-**Still Joshie.**
+![Release](https://img.shields.io/github/v/release/tr3ee4/JoshieStill) ![Downloads](https://img.shields.io/github/downloads/tr3ee4/JoshieStill/total) ![Stars](https://img.shields.io/github/stars/tr3ee4/JoshieStill) ![License](https://img.shields.io/github/license/tr3ee4/JoshieStill) ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6) ![Runtime](https://img.shields.io/badge/.NET%20Framework-4.7.2%2B-512BD4)
 
-![Version](https://img.shields.io/badge/version-v1.2.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6) ![Runtime](https://img.shields.io/badge/.NET%20Framework-4.7.2%2B-512BD4) ![Architecture](https://img.shields.io/badge/arch-AnyCPU-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green) ![Language](https://img.shields.io/badge/UI-English%20%2F%20%E4%B8%AD%E6%96%87-green)
+<a href="https://github.com/tr3ee4/JoshieStill/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/⬇_Download-v1.2.0_for_Windows-2ea44f?style=for-the-badge" alt="Download v1.2.0 for Windows"></a>
 
-**[⬇ 下载 Download](#downloads)** ｜ **[✨ 功能 Features](#features)** ｜ **[⌨ 快捷键 Hotkeys](#hotkeys)** ｜ **[🔐 隐私 Privacy](#privacy)** ｜ **[🛠 构建 Build](#build)** ｜ **[📬 联络 Contact](#contact)**
+**[功能 Features](#features)** ｜ **[下载 Download](#downloads)** ｜ **[快捷键 Hotkeys](#hotkeys)** ｜ **[隐私 Privacy](#privacy)** ｜ **[构建 Build](#build)** ｜ **[联络 Contact](#contact)**
 
 [中文说明 README.zh-CN.md](README.zh-CN.md) · [更新日志 Changelog](CHANGELOG.md)
 
@@ -21,41 +19,51 @@
 
 ## ✨ Features / 功能
 
-### Quick Capture Bar — 快捷截图栏
+<table>
+<tr>
+<td width="50%" valign="top">
 
-> Release a selection and the image is instantly ready to paste. Apply **Mosaic**, **Blur**, or **Auto-Redaction** in place, then click the right-side **✓ Done** — or press Enter — to copy the final image. Cancelling restores your previous clipboard content. Press C to copy the pointer color as HEX.
->
-> 松手选区即预复制，可在原处打码、模糊或智能脱敏，点右侧「✓ 完成」复制最终画面；取消时自动还原原剪贴板，按 C 取色。
+**⌁ Quick Capture Bar — 快捷截图栏**
 
-### Scrolling Capture — 滚动长截图
+Release a selection and the image is instantly ready to paste. Apply **Mosaic**, **Blur**, or **Auto-Redaction** in place, then click the right-side **✓ Done** — or press Enter — to copy the final image. Cancelling restores your previous clipboard content. Press C to copy the pointer color as HEX.
 
-> Auto-scroll with manual takeover, Space for an extra frame, and Undo Frame — up to 24,000 px per side and 42 million pixels in total. Fixed headers and footers are detected during alignment.
->
-> 自动滚屏 + 手动接管，Space 补拍、可退回帧；单边最高 24,000 像素、总计 4,200 万像素，对齐时自动识别固定顶/底栏。
+松手选区即预复制，原处打码/模糊/脱敏，点「✓ 完成」复制最终画面；取消自动还原原剪贴板，按 C 取色。
 
-### Offline Smart Auto-Redaction — 离线智能自动脱敏
+</td>
+<td width="50%" valign="top">
 
-> A hybrid **fully local** engine: Windows built-in offline OCR + checksum validators — phone numbers, 18-digit IDs (ISO 7064), bank cards (Luhn), emails, API tokens — plus pure GDI+/LockBits CV detectors for QR codes, chat avatars, and device bars. Detections appear as amber glass boxes with category filters and one-click batch application.
->
-> 全本地运行：离线 OCR + 校验和验证 + CV 检测，琥珀色确认框可按类别筛选、一键批量应用。
+**🛡 Offline Smart Auto-Redaction — 离线智能脱敏**
 
-### Stitching Studio — 拼接工作室
+A hybrid **fully local** engine: offline OCR + checksum validators — phone numbers, 18-digit IDs (ISO 7064), bank cards (Luhn), emails, API tokens — plus CV detectors for QR codes, chat avatars, and device bars. Amber glass review boxes, category filters, one-click batch apply. **Zero cloud uploads.**
 
-| Mode / 模式 | Description / 说明 |
-| :--- | :--- |
-| **Vertical Seamless** | 纵向无缝拼接 |
-| **Horizontal Seamless** | 横向无缝拼接 |
-| **Unified-Width Pure Stack** | 等宽纯堆叠 — mixed resolutions auto-scaled, no black bars / 混合分辨率自动缩放、无黑边 |
-| **Movie Subtitle Stitch** | 电影字幕拼接 |
+全本地运行：离线 OCR + 校验和验证 + CV 检测，琥珀色确认框筛选后一键批量应用。
 
-> Auto-trims device chrome — status bars, notches, taskbars, fixed chat bars — and offers draggable seam handles for pixel-level micro-adjustment.
-> 自动裁除设备栏，接缝圆点可拖动做像素级微调。
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-### Annotation Editor & Desktop Pinning — 标注编辑器与桌面贴图
+**🧩 Stitching Studio — 拼接工作室**
 
-> Arrows, shapes, pen, text, numbering, highlighter, solid redaction, and crop; pixelate and blur in Rectangle and Brush modes with continuous strokes and live preview. Pin captures or clipboard images on the desktop — resize, adjust opacity, double-click to re-edit. Grouped command bar, nine-color palette, redesigned typography (Segoe UI Variable + CJK fallback chain, 1.45× line height).
->
-> 完整的轻标注工具与桌面贴图定格；分组命令栏、九色色盘与重构后的字体排印。
+**Vertical / Horizontal Seamless**, **Unified-Width Pure Stack** (mixed resolutions auto-scaled, no black bars), and **Movie Subtitle Stitch**. Auto-trims device chrome — status bars, notches, taskbars, fixed chat bars — with draggable seam handles for pixel-level micro-adjustment.
+
+纵向/横向无缝、等宽纯堆叠、电影字幕拼接；自动裁除设备栏，接缝圆点可拖动微调。
+
+</td>
+<td width="50%" valign="top">
+
+**🖼 Scrolling Capture & Pinning — 长截图与贴图**
+
+Auto-scroll with manual takeover, Space for an extra frame, Undo Frame — up to 24,000 px per side, 42 MP total. Pin captures or clipboard images on the desktop: resize, adjust opacity, double-click to re-edit.
+
+自动滚屏 + 手动接管、Space 补拍、可退回帧；截图可钉在桌面，缩放、调透明度、双击再编辑。
+
+</td>
+</tr>
+</table>
+
+**Annotation Editor — 标注编辑器**: arrows, shapes, pen, text, numbering, highlighter, solid redaction, and crop; pixelate and blur in Rectangle and Brush modes with continuous strokes and live preview. Grouped command bar, nine-color palette, redesigned typography (Segoe UI Variable + CJK fallback chain, 1.45× line height).
+箭头、形状、画笔、文字、序号、荧光笔、纯黑遮挡与裁剪；分组命令栏、九色色盘与重构的字体排印。
 
 ## Compatibility / 适配
 
@@ -117,7 +125,8 @@ cd JoshieStill
 .\Build.cmd        # or Build.cmd /quiet — Windows-bundled .NET Framework csc.exe, no Visual Studio needed
 ```
 
-### Architecture / 架构目录
+<details>
+<summary><b>Architecture / 架构目录（点击展开）</b></summary>
 
 ```
 JoshieStill/
@@ -142,6 +151,8 @@ JoshieStill/
 │  └─ JoshieStill.ico
 ├─ README.md / README.zh-CN.md / CHANGELOG.md / LICENSE
 ```
+
+</details>
 
 ## Roadmap / 后续计划
 

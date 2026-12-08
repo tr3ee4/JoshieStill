@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1226"/>
+      <stop offset="0.55" stop-color="#14224d"/>
+      <stop offset="1" stop-color="#1d3a6e"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#bcd3ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="400" fill="url(#bg)"/>
+  <circle cx="1080" cy="60" r="190" fill="#3b82f6" opacity="0.35"/>
+  <circle cx="180" cy="360" r="150" fill="#8b5cf6" opacity="0.30"/>
+  <circle cx="1180" cy="330" r="90" fill="#22d3ee" opacity="0.25"/>
+  <rect x="340" y="52" width="600" height="296" rx="28" fill="url(#glass)" stroke="#ffffff" stroke-opacity="0.35"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="5">
+    <path d="M596 96 h-28 a12 12 0 0 0 -12 12 v28"/>
+    <path d="M684 96 h28 a12 12 0 0 1 12 12 v28"/>
+    <path d="M596 272 h-28 a12 12 0 0 1 -12 -12 v-28"/>
+    <path d="M684 272 h28 a12 12 0 0 0 12 -12 v-28"/>
+  </g>
+  <circle cx="640" cy="184" r="34" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="5"/>
+  <circle cx="640" cy="184" r="13" fill="#ffffff" opacity="0.9"/>
+  <text x="640" y="140" text-anchor="middle" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" letter-spacing="6" fill="#9db9e8"></text>
+  <text x="640" y="252" text-anchor="middle" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="44" font-weight="600" fill="url(#title)">Joshie Still</text>
+  <text x="640" y="292" text-anchor="middle" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" letter-spacing="3" fill="#c9d9f6">CAPTURE · STITCH · REDACT</text>
+  <text x="640" y="322" text-anchor="middle" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#8fa8d8">截 图 · 拼 接 · 脱 敏 — Still Joshie.</text>
+</svg>

@@ -1,17 +1,15 @@
 <div align="center">
 
-# Joshie Still
-
-### 区域截图 · 滚动长截图 · 长图拼接 · 智能脱敏
+<img src="docs/assets/banner.svg" alt="Joshie Still — 截图 · 拼接 · 脱敏" width="100%">
 
 *轻量、克制的 Windows 原生毛玻璃截图、拼接与隐私脱敏工具。*
 *A restrained, native frosted-glass capture, stitching, and privacy redaction tool for Windows.*
 
-**Still Joshie.**
+![Release](https://img.shields.io/github/v/release/tr3ee4/JoshieStill) ![Downloads](https://img.shields.io/github/downloads/tr3ee4/JoshieStill/total) ![Stars](https://img.shields.io/github/stars/tr3ee4/JoshieStill) ![License](https://img.shields.io/github/license/tr3ee4/JoshieStill) ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6) ![Runtime](https://img.shields.io/badge/.NET%20Framework-4.7.2%2B-512BD4)
 
-![Version](https://img.shields.io/badge/version-v1.2.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6) ![Runtime](https://img.shields.io/badge/.NET%20Framework-4.7.2%2B-512BD4) ![Architecture](https://img.shields.io/badge/arch-AnyCPU-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green) ![Language](https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%2F%20English-green)
+<a href="https://github.com/tr3ee4/JoshieStill/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/⬇_下载-v1.2.0_Windows_版-2ea44f?style=for-the-badge" alt="下载 v1.2.0 Windows 版"></a>
 
-**[⬇ 下载](#downloads)** ｜ **[✨ 功能](#features)** ｜ **[⌨ 快捷键](#hotkeys)** ｜ **[🔐 隐私](#privacy)** ｜ **[🛠 构建](#build)** ｜ **[📬 联络](#contact)**
+**[功能](#features)** ｜ **[下载](#downloads)** ｜ **[快捷键](#hotkeys)** ｜ **[隐私](#privacy)** ｜ **[构建](#build)** ｜ **[联络](#contact)**
 
 [English README.md](README.md) · [更新日志 Changelog](CHANGELOG.md)
 
@@ -21,41 +19,50 @@
 
 ## ✨ 功能 / Features
 
-### 快捷截图栏 — Quick Capture Bar
+<table>
+<tr>
+<td width="50%" valign="top">
 
-> 松手选区即预复制画面，可在原处直接使用马赛克、模糊或智能脱敏，再点右侧的人体工学「✓ 完成」钮（或按 Enter）复制最终画面；取消时自动还原你原来的剪贴板内容。按 C 可复制指针下的 HEX 色值。
->
-> Release a selection and the image is instantly ready to paste — redact in place, hit ✓ Done, and cancelling restores your previous clipboard.
+**⌁ 快捷截图栏 — Quick Capture Bar**
 
-### 滚动长截图 — Scrolling Capture
+松手选区即预复制画面，可在原处直接使用马赛克、模糊或智能脱敏，再点右侧的人体工学「✓ 完成」钮（或按 Enter）复制最终画面；取消时自动还原你原来的剪贴板内容。按 C 可复制指针下的 HEX 色值。
 
-> 自动滚屏 + 手动接管，Space 补拍、可退回帧；单边最高 24,000 像素、总计 4,200 万像素，对齐时自动识别固定顶/底栏。
->
-> Auto-scroll with manual takeover and frame undo, up to 24,000 px per side / 42 MP total.
+Release a selection and the image is instantly ready to paste — redact in place, hit ✓ Done, cancelling restores your clipboard.
 
-### 离线智能自动脱敏 — Offline Smart Auto-Redaction
+</td>
+<td width="50%" valign="top">
 
-> 全本地混合引擎：Windows 自带离线 OCR + 校验和验证（手机号、18 位身份证 ISO 7064 校验位、银行卡 Luhn 校验、邮箱、API 令牌）+ 纯 GDI+/LockBits CV 检测（二维码、聊天头像列、设备栏）。识别结果以琥珀色玻璃框呈现，可按类别筛选、一键批量应用。
->
-> Fully local OCR + checksum validators + CV detectors, reviewed in amber glass boxes with category filters.
+**🛡 离线智能自动脱敏 — Offline Auto-Redaction**
 
-### 拼接工作室 — Stitching Studio
+全本地混合引擎：Windows 自带离线 OCR + 校验和验证（手机号、18 位身份证 ISO 7064、银行卡 Luhn、邮箱、API 令牌）+ 纯 GDI+/LockBits CV 检测（二维码、聊天头像列、设备栏）。琥珀色玻璃确认框可按类别筛选、一键批量应用。
 
-| 模式 / Mode | 说明 / Description |
-| :--- | :--- |
-| **纵向无缝** | Vertical Seamless |
-| **横向无缝** | Horizontal Seamless |
-| **等宽纯堆叠** | Unified-Width Pure Stack — 混合分辨率自动缩放、无黑边 |
-| **电影字幕拼接** | Movie Subtitle Stitch |
+Fully local OCR + checksum validators + CV detectors. Zero cloud uploads.
 
-> 自动裁除设备栏（状态栏、刘海、任务栏、聊天顶/底栏），预览可拖动接缝圆点做像素级微调。
-> Auto-trims device chrome, with draggable seam handles for pixel-level adjustment.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-### 标注编辑器与桌面贴图 — Editor & Pinning
+**🧩 拼接工作室 — Stitching Studio**
 
-> 箭头、形状、画笔、文字、序号、荧光笔、纯黑遮挡与裁剪；马赛克与模糊支持矩形/画笔双模式、连续画笔与实时预览。截图或剪贴板图像可钉在桌面：缩放、调透明度、双击再编辑。分组命令栏、九色标注色盘、重构的字体排印（Segoe UI Variable + 中文字体回退链、1.45 倍行距）。
->
-> A complete light annotation editor and desktop pinning, with a grouped command bar and a nine-color palette.
+**纵向无缝 / 横向无缝**、**等宽纯堆叠**（混合分辨率自动缩放、无黑边）、**电影字幕拼接**。自动裁除设备栏（状态栏、刘海、任务栏、聊天顶/底栏），预览可拖动接缝圆点做像素级微调。
+
+Vertical / Horizontal Seamless, Unified-Width Pure Stack, Movie Subtitle Stitch — with auto chrome trimming and draggable seams.
+
+</td>
+<td width="50%" valign="top">
+
+**🖼 滚动长截图与贴图 — Scrolling & Pinning**
+
+自动滚屏 + 手动接管，Space 补拍、可退回帧；单边最高 24,000 像素、总计 4,200 万像素。截图或剪贴板图像可钉在桌面：缩放、调透明度、双击再编辑。
+
+Auto-scroll with manual takeover and frame undo, up to 24,000 px per side / 42 MP total. Pin stills on your desktop.
+
+</td>
+</tr>
+</table>
+
+**标注编辑器 — Annotation Editor**：箭头、形状、画笔、文字、序号、荧光笔、纯黑遮挡与裁剪；马赛克与模糊支持矩形/画笔双模式、连续画笔与实时预览。分组命令栏、九色标注色盘、重构的字体排印（Segoe UI Variable + 中文字体回退链、1.45 倍行距）。
 
 ## 适配 / Compatibility
 
@@ -115,7 +122,8 @@ cd JoshieStill
 .\Build.cmd        # 或 Build.cmd /quiet —— 使用 Windows 自带 .NET Framework 编译器，无需 Visual Studio
 ```
 
-### 架构目录 / Architecture
+<details>
+<summary><b>架构目录 / Architecture（点击展开）</b></summary>
 
 ```
 JoshieStill/
@@ -138,6 +146,8 @@ JoshieStill/
 │  └─ JoshieStill.ico
 ├─ README.md / README.zh-CN.md / CHANGELOG.md / LICENSE
 ```
+
+</details>
 
 ## 后续计划 / Roadmap
 
