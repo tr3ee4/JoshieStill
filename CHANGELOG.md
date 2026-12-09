@@ -5,12 +5,12 @@ All notable changes to **Joshie Still** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-> Roadmap: **v1.2.1** is planned for **2026-12-31**. The Android client, originally planned alongside this release, is postponed for further testing and is expected to launch in **February 2027**.
+> Roadmap: **v1.3.0** is planned for **2027-02-04** as the unified cross-platform release (current test build: **v1.3.0-alpha.1**). The Android client is postponed for further testing and is expected to launch in **February 2027**.
 
 ## [Unreleased]
 
 ### Changed
-- **Font Stack Calibration**: The UI font stack is unified across scripts — `HarmonyOS Sans SC` → `MiSans` → `Microsoft YaHei UI` → `PingFang SC` → `Source Han Sans SC` → `Segoe UI` — so Latin and CJK share one typeface with aligned baselines where installed. `Segoe UI Variable` was dropped (variable fonts render soft under GDI+); titles at 20px and above take the Semibold weight. Line height remains 1.45×. Takes effect from the next build (v1.2.1); the shipped v1.2.0 binary still uses the previous stack.
+- **Font Stack Calibration**: The UI font stack is unified across scripts — `HarmonyOS Sans SC` → `MiSans` → `Microsoft YaHei UI` → `PingFang SC` → `Source Han Sans SC` → `Segoe UI` — so Latin and CJK share one typeface with aligned baselines where installed. `Segoe UI Variable` was dropped (variable fonts render soft under GDI+); titles at 20px and above take the Semibold weight. Line height remains 1.45×. Takes effect from the next build (v1.3.0); the shipped v1.2.0 binary still uses the previous stack.
 
 ## [1.2.0] - 2026-12-08
 

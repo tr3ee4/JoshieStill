@@ -170,7 +170,7 @@ JoshieStill/
 
 ## Roadmap / 后续计划
 
-- **v1.2.1 — planned for 2026-12-31 / 计划 2026 年 12 月 31 日发布**
+- **v1.3.0 — planned for 2027-02-04 / 计划 2027 年 2 月 4 日发布**（unified cross-platform release; v1.3.0-alpha.1 in testing / 全端统一版本，v1.3.0-alpha.1 测试中）
 - **Android client — postponed for further testing, expected February 2027 / 因测试暂缓，预计 2027 年 2 月推出**
 
 <a id="contact"></a>
