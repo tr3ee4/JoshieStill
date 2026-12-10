@@ -1,40 +1,54 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Joshie Still — 截图 · 拼接 · 脱敏" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-hero-dark.png">
+  <img src="docs/assets/home-hero-light.png" alt="Joshie Still" width="100%">
+</picture>
 
-*轻量、克制的 Windows 原生毛玻璃截图、拼接与隐私脱敏工具。*
-*A restrained, native frosted-glass capture, stitching, and privacy redaction tool for Windows.*
-
-![Release](https://img.shields.io/github/v/release/tr3ee4/JoshieStill) ![Downloads](https://img.shields.io/github/downloads/tr3ee4/JoshieStill/total) ![Stars](https://img.shields.io/github/stars/tr3ee4/JoshieStill) ![License](https://img.shields.io/github/license/tr3ee4/JoshieStill) ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6) ![Runtime](https://img.shields.io/badge/.NET%20Framework-4.7.2%2B-512BD4)
-
-<a href="https://github.com/tr3ee4/JoshieStill/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/⬇_下载-v1.2.0_Windows_版-2ea44f?style=for-the-badge" alt="下载 v1.2.0 Windows 版"></a>
-
-**[功能](#features)** ｜ **[下载](#downloads)** ｜ **[快捷键](#hotkeys)** ｜ **[隐私](#privacy)** ｜ **[构建](#build)** ｜ **[联络](#contact)**
-
-[English README.md](README.md) · [更新日志 Changelog](CHANGELOG.md)
+*轻量、克制的 Windows 原生截图、拼接与隐私脱敏工具。*
+*A restrained, native capture, stitching, and privacy redaction tool for Windows.*
 
 </div>
 
+<table align="center">
+<tr>
+<td align="center"><strong>单文件 EXE</strong><br><sub>免安装便携版</sub></td>
+<td align="center"><strong>0 字节</strong><br><sub>网络遥测</sub></td>
+<td align="center"><strong>4 种模式</strong><br><sub>像素级拼接</sub></td>
+<td align="center"><strong>MIT</strong><br><sub>开源协议</sub></td>
+</tr>
+</table>
+
+<div align="center">
+
+[下载](#downloads) · [功能](#features) · [快捷键](#hotkeys) · [隐私](#privacy) · [构建](#build) · [联络](#contact)
+
+[English](README.md) · [更新日志](CHANGELOG.md)
+
+</div>
+
+---
+
 <a id="features"></a>
 
-## ✨ 功能 / Features
+## 功能
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**⌁ 快捷截图栏 — Quick Capture Bar**
+**快捷截图栏**
 
-松手选区即预复制画面，可在原处直接使用马赛克、模糊或智能脱敏，再点右侧的人体工学「✓ 完成」钮（或按 Enter）复制最终画面；取消时自动还原你原来的剪贴板内容。按 C 可复制指针下的 HEX 色值。
+松手选区即预复制。原处打码、模糊或脱敏，点右侧「✓ 完成」— 或按回车 — 复制最终画面；取消自动还原原剪贴板。按 C 复制指针处颜色的 HEX 值。
 
-Release a selection and the image is instantly ready to paste — redact in place, hit ✓ Done, cancelling restores your clipboard.
+Release a selection and the image is instantly ready to paste; finish with the right-side ✓ Done, or cancel to restore your clipboard.
 
 </td>
 <td width="50%" valign="top">
 
-**🛡 离线智能自动脱敏 — Offline Auto-Redaction**
+**离线智能脱敏**
 
-全本地混合引擎：Windows 自带离线 OCR + 校验和验证（手机号、18 位身份证 ISO 7064、银行卡 Luhn、邮箱、API 令牌）+ 纯 GDI+/LockBits CV 检测（二维码、聊天头像列、设备栏）。琥珀色玻璃确认框可按类别筛选、一键批量应用。
+全本地混合引擎：离线 OCR + 校验和验证（手机号、18 位身份证 ISO 7064、银行卡 Luhn、邮箱、API 令牌），加上二维码、聊天头像、设备栏的 CV 检测。琥珀色确认框按类别筛选，一键批量应用。**零云端上传。**
 
 Fully local OCR + checksum validators + CV detectors. Zero cloud uploads.
 
@@ -43,28 +57,30 @@ Fully local OCR + checksum validators + CV detectors. Zero cloud uploads.
 <tr>
 <td width="50%" valign="top">
 
-**🧩 拼接工作室 — Stitching Studio**
+**拼接工作室**
 
-**纵向无缝 / 横向无缝**、**等宽纯堆叠**（混合分辨率自动缩放、无黑边）、**电影字幕拼接**。自动裁除设备栏（状态栏、刘海、任务栏、聊天顶/底栏），预览可拖动接缝圆点做像素级微调。
+**纵向 / 横向无缝**、**等宽纯堆叠**（混合分辨率自动缩放、无黑边）、**电影字幕拼接**。自动裁除设备栏（状态栏、刘海、任务栏、聊天固定栏），接缝可拖动做像素级微调。
 
-Vertical / Horizontal Seamless, Unified-Width Pure Stack, Movie Subtitle Stitch — with auto chrome trimming and draggable seams.
+Vertical / Horizontal Seamless, Unified-Width Stack, and Movie Subtitle Stitch, with draggable seams.
 
 </td>
 <td width="50%" valign="top">
 
-**🖼 滚动长截图与贴图 — Scrolling & Pinning**
+**长截图与贴图**
 
-自动滚屏 + 手动接管，Space 补拍、可退回帧；单边最高 24,000 像素、总计 4,200 万像素。截图或剪贴板图像可钉在桌面：缩放、调透明度、双击再编辑。
+自动滚屏加手动接管，Space 补拍，可退回帧 — 单边最长 24,000 px、总计 4,200 万像素。截图或剪贴板图片可钉在桌面：缩放、调透明度、双击再编辑。
 
-Auto-scroll with manual takeover and frame undo, up to 24,000 px per side / 42 MP total. Pin stills on your desktop.
+Auto-scroll with manual takeover; pin captures on the desktop with zoom and opacity controls.
 
 </td>
 </tr>
 </table>
 
-**标注编辑器 — Annotation Editor**：箭头、形状、画笔、文字、序号、荧光笔、纯黑遮挡与裁剪；马赛克与模糊支持矩形/画笔双模式、连续画笔与实时预览。分组命令栏、九色标注色盘、重构的字体排印（Segoe UI Variable + 中文字体回退链、1.45 倍行距）。
+**标注编辑器** — 箭头、形状、画笔、文字、序号、荧光笔、纯色遮挡与裁剪；矩形与笔刷两种打码、模糊模式，连续笔触、实时预览。分组命令栏、九色 Apple HIG 色盘与校准后的字体栈（HarmonyOS Sans SC → MiSans → Microsoft YaHei UI → PingFang SC → Source Han Sans SC → Segoe UI，1.45 倍行距）。
 
-## 界面一览 / Screenshots
+<a id="gallery"></a>
+
+## 界面一览
 
 <div align="center">
 
@@ -74,47 +90,47 @@ Auto-scroll with manual takeover and frame undo, up to 24,000 px per side / 42 M
 
 <img src="docs/assets/shots/settings-shortcuts-zh.png" alt="快捷键设置（中文）" width="49%"> <img src="docs/assets/shots/settings-shortcuts-en.png" alt="Shortcut settings (English)" width="49%">
 
-<sub>快捷键设置 — 可录制、带预设 / Shortcut settings — recordable hotkeys with presets</sub>
+<sub>快捷键设置 — 可录制、带预设 / Shortcut settings</sub>
 
 </div>
 
-## 适配 / Compatibility
+## 适配
 
-| 维度 / Aspect | 要求 / Requirement |
+| 维度 | 要求 |
 | :--- | :--- |
 | 操作系统 | **Windows 10 / 11**（不支持 macOS / Linux） |
-| 运行时 | **.NET Framework 4.7.2 或更新版本** |
+| 运行时 | **.NET Framework 4.7.2+** |
 | CPU 架构 | AnyCPU（x86 / x64 均可） |
 | DPI | PerMonitorV2，多显示器混合 DPI |
 | 毛玻璃 | Windows 11 22H2+ 用 DWM 材质；旧系统回退亚克力；透明关闭时回退实色渐变 |
 | 语言 | 简体中文 / English，运行时切换 |
-| 存储 | 偏好存于注册表 HKCU\Software\JoshieStill；图片只保存在你选择的位置 |
+| 存储 | 偏好存于注册表 `HKCU\Software\JoshieStill`；图片只保存在你选择的位置 |
 
 <a id="downloads"></a>
 
-## ⬇ 下载与快速开始 / Downloads
+## 下载
 
-1. 从 [Releases](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.2.0) 下载 **JoshieStill_v1.2.0_win64.zip**，可用 SHA256SUMS.txt 校验完整性
-2. 完整解压后双击 **JoshieStill.exe** 运行，无需安装
-3. 按 **Ctrl+Alt+A** 开始截图；关闭主窗口收进托盘，升级前请先从托盘退出旧版
+最新预发布版：**[v1.2.1](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.2.1)** — 下载 `JoshieStill-v1.2.1-win-x64.zip`（或单独的 `JoshieStill.exe`），解压后双击运行，无需安装。稳定版见 [v1.2.0](https://github.com/tr3ee4/JoshieStill/releases/tag/v1.2.0)，附 SHA256SUMS.txt 可校验。
+
+按 **Ctrl+Alt+A** 开始截图；关闭主窗口收进托盘，升级前请先从托盘退出旧版。
 
 <a id="hotkeys"></a>
 
-## ⌨ 默认快捷键 / Hotkeys
+## 默认快捷键
 
-| 操作 / Action | 快捷键 / Shortcut |
+| 操作 | 快捷键 |
 | :--- | :--- |
 | 区域截图 | Ctrl+Alt+A |
 | 滚动长截图 | Ctrl+Alt+L |
+| 拼接工作台 | Ctrl+Alt+S |
 | 剪贴板贴图 | Ctrl+Alt+P |
 | 取消长截图 | Ctrl+Alt+K |
 
-> 全部快捷键可在「设置 → 快捷键」中重新录制，含左手（Alt+Q/W/E/R）与功能键（F1–F4）两套预设。
-> All hotkeys can be re-recorded in Settings → Shortcuts.
+> 全部快捷键可在「设置 → 快捷键」中重新录制，含左手（Alt+Q/W/E/R/T）与功能键（F1–F5）两套预设。
 
 <a id="privacy"></a>
 
-## 🔐 隐私承诺 / Privacy
+## 隐私承诺
 
 <div align="center">
 
@@ -124,20 +140,20 @@ Auto-scroll with manual takeover and frame undo, up to 24,000 px per side / 42 M
 
 </div>
 
-核心功能 — 截取、标注、脱敏、拼接与文件保存 — **完全在本地离线运行，与网络彻底隔离**。**唯一的联网行为**发生在你手动点击「检查更新」时：向 https://api.github.com/repos/tr3ee4/JoshieStill/releases/latest 发起一次只读查询（WinHTTP，已禁用 Cookie、重定向与身份认证，不附带任何个人或设备数据）。首次启动会展示隐私承诺卡。
+核心功能 — 截图、标注、脱敏、拼接与文件保存 — **100% 本地运行，与网络彻底隔离**。导出图片经干净位图逐像素重绘，不携带源 EXIF 信息。唯一联网行为是更新检查：启动后一次静默检查，或手动点击「检查更新」，仅向 https://api.github.com/repos/tr3ee4/JoshieStill/releases/latest 发起一次只读查询（WinHTTP，禁用 Cookie、重定向与认证，不发送任何个人或设备数据）。首次启动会展示隐私承诺卡。
 
 <a id="build"></a>
 
-## 🛠 从源码构建 / Build
+## 从源码构建
 
 ```powershell
 git clone https://github.com/tr3ee4/JoshieStill.git
 cd JoshieStill
-.\Build.cmd        # 或 Build.cmd /quiet —— 使用 Windows 自带 .NET Framework 编译器，无需 Visual Studio
+.\Build.cmd        # 或 Build.cmd /quiet — 使用 Windows 自带 .NET Framework csc.exe，无需 Visual Studio
 ```
 
 <details>
-<summary><b>架构目录 / Architecture（点击展开）</b></summary>
+<summary>架构目录</summary>
 
 ```
 JoshieStill/
@@ -155,7 +171,7 @@ JoshieStill/
 
 </details>
 
-## 后续计划 / Roadmap
+## 后续计划
 
 - **v1.3.0 — 计划 2027 年 2 月 4 日发布**（全端统一版本，v1.3.0-alpha.1 测试中）
 - **Android 客户端 — 因测试原因暂缓，预计 2027 年 2 月正式推出**
@@ -168,15 +184,16 @@ JoshieStill/
 
 <a id="contact"></a>
 
-## 📬 联络与协议 / Contact
+## 联络与协议
 
 <div align="center">
 
-**欢迎反馈 — 非常欢迎。Bug、建议与兼容性问题都可以发邮件**
+欢迎反馈 Bug、建议与兼容性问题。
+Feedback is very welcome — bugs, suggestions, and compatibility reports.
 
-📧 **[tr3ee4@gmail.com](mailto:tr3ee4@gmail.com)** · 请注明版本 v1.2.0
+**[tr3ee4@gmail.com](mailto:tr3ee4@gmail.com)**
 
-本软件按 **MIT 协议**发布，见 [LICENSE](LICENSE)。按“现状”提供，不附带任何担保；截取、拼接与分享内容的版权、保密与隐私责任由使用者自行承担。
+本软件按 **MIT 协议**发布（见 [LICENSE](LICENSE)），按"现状"提供，不附带任何担保；截取、拼接与分享内容的版权、保密与隐私责任由使用者自行承担。
 
 *© 2026 Joshie · Still Joshie.*
 
