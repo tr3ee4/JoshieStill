@@ -258,8 +258,10 @@ namespace JoshieStill
             BrandMark.Draw(e.Graphics, new Rectangle(S(24), S(22), S(48), S(48)), false, true);
             DrawLabel(e.Graphics, L.Brand, 83, 19, 356, 35, 29, true, Theme.Text);
             // v1.2.1 PREVIEW badge: ice-blue capsule right after the brand title.
-            using (Font titleFont = Look.Font(29, Dpi, true, false))
-            using (Font badgeFont = Look.Font(11, Dpi, true, true))
+            // Look.Font hands out cache-owned fonts (released centrally by Look.DisposeFonts).
+            // Never wrap them in using: disposing a cached font makes the next MeasureText throw.
+            Font titleFont = Look.Font(29, Dpi, true, false);
+            Font badgeFont = Look.Font(11, Dpi, true, true);
             {
                 string badge = L.Version + " · PREVIEW";
                 int titleWidth = TextRenderer.MeasureText(L.Brand, titleFont).Width;
