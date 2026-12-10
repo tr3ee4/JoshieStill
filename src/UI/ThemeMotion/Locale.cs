@@ -89,8 +89,8 @@ namespace JoshieStill
 
     internal static class L
     {
-        internal const string AssemblyVersion = "1.2.0.0";
-        internal const string Version = "v1.2.0";
+        internal const string AssemblyVersion = "1.2.1.0";
+        internal const string Version = "v1.2.1";
         internal static string Stitch { get { return T("图片拼接", "Stitch Studio"); } }
         internal static string Redact { get { return T("智能脱敏", "Auto Redact"); } }
         internal const string Brand = "Joshie Still";

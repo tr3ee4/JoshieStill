@@ -192,6 +192,15 @@ namespace JoshieStill
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            // One silent update check, 3s after the window first appears (v1.2.1 bridge).
+            var updateTimer = new System.Windows.Forms.Timer { Interval = 3000 };
+            updateTimer.Tick += delegate
+            {
+                updateTimer.Stop();
+                updateTimer.Dispose();
+                if (!IsDisposed && !quitting) UpdateChecker.CheckSilent(this);
+            };
+            updateTimer.Start();
             if (!Preferences.PrivacyAcknowledged)
                 BeginInvoke((MethodInvoker)delegate {
                     if (IsDisposed || Preferences.PrivacyAcknowledged || busy || quitting) return;

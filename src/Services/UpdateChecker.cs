@@ -62,17 +62,22 @@ namespace JoshieStill
         private static extern bool WinHttpReadData(HttpHandle request, byte[] bytes, int length, out int read);
         [DllImport("winhttp.dll")] private static extern bool WinHttpCloseHandle(IntPtr handle);
 
-        internal static async void Check(Form owner)
+        internal static void Check(Form owner) { CheckCore(owner, false); }
+
+        // Startup path: fully silent unless a newer release exists — no toasts, no logging.
+        internal static void CheckSilent(Form owner) { CheckCore(owner, true); }
+
+        private static async void CheckCore(Form owner, bool silent)
         {
             if (checking) return;
             string path = ReleasePath(RepoOwner, RepoName);
             if (path == null)
             {
-                Toast.ShowAt(owner, L.T("尚未配置 GitHub 更新仓库", "GitHub update repository is not configured"));
+                if (!silent) Toast.ShowAt(owner, L.T("尚未配置 GitHub 更新仓库", "GitHub update repository is not configured"));
                 return;
             }
             checking = true;
-            Toast.ShowAt(owner, L.T("正在检查更新…", "Checking for updates…"));
+            if (!silent) Toast.ShowAt(owner, L.T("正在检查更新…", "Checking for updates…"));
             try
             {
                 Release release = await Task.Run(() => Parse(Fetch(path), RepoOwner, RepoName));
@@ -80,13 +85,16 @@ namespace JoshieStill
                 Form target = owner != null && !owner.IsDisposed && owner.Visible ? owner : null;
                 if (release.Number.CompareTo(current) > 0)
                     new UpdateCard(release).Present(target);
-                else Toast.ShowAt(target, L.T("当前已是最新版", "You are up to date"));
+                else if (!silent) Toast.ShowAt(target, L.T("当前已是最新版", "You are up to date"));
             }
             catch (Exception)
             {
                 // Report the outcome without logging remote responses or network details.
-                Form target = owner != null && !owner.IsDisposed ? owner : null;
-                Toast.ShowAt(target, L.T("暂时无法检查更新，请稍后重试", "Update check unavailable. Try again later."));
+                if (!silent)
+                {
+                    Form target = owner != null && !owner.IsDisposed ? owner : null;
+                    Toast.ShowAt(target, L.T("暂时无法检查更新，请稍后重试", "Update check unavailable. Try again later."));
+                }
             }
             finally { checking = false; }
         }

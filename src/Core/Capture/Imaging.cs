@@ -159,6 +159,9 @@ namespace JoshieStill
         internal static void Save(Bitmap bitmap, string path, bool jpeg)
         {
             path = LocalMediaPath(path);
+            // EXIF/metadata invariant: Flatten redraws the pixels into a brand-new Bitmap,
+            // which carries no PropertyItems — every save/clipboard exit routes through it,
+            // so exported images never contain source EXIF metadata.
             using (Bitmap pixels = Flatten(bitmap)) SavePixels(pixels, path, jpeg);
         }
 
