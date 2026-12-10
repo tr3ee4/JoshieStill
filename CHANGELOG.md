@@ -12,18 +12,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Notes
 - **v1.3.0 (planned 2027-02-04)** is the settling release: the feature set is considered complete. After v1.3.0, updates pause for an extended period — the next release is expected no sooner than 120–180 days later and will be maintenance-focused.
 
-## [1.2.1] - 2026-12-10 (Pre-release)
+## [1.2.1] - 2026-12-10
 
 ### Added
 - **Silent Startup Update Check**: One silent update check runs 3 seconds after the main window appears; it stays invisible unless a newer release exists. Manual check remains available.
-- **Stitch Studio Hotkey**: The stitching studio now has its own global shortcut — **Ctrl+Alt+S** by default (left-hand preset Alt+T, function preset F5) — recordable in Settings like every other action, with an automatic migration that keeps existing custom bindings intact.
+- **Stitch Studio Hotkey**: The stitching studio now has its own global shortcut — **Ctrl+Alt+S** by default (left-hand preset Alt+T, function preset F5) — with an automatic migration that keeps existing custom bindings intact. Per-action rebinding of Stitch in Settings arrives with v1.3.0; until then it follows the chosen preset.
+
+### Fixed
+- **Startup crash (IndexOutOfRangeException in `Hotkeys.Restore`)**: the hotkey registration state arrays were still sized for 4 actions after Stitch became the fifth; they are now sized to the action count.
+- **Paint crash (ArgumentException in `Home.OnPaint`)**: the PREVIEW badge block disposed fonts owned by the shared `Look.Font` cache, so the next repaint measured text with a disposed font; the badge no longer disposes cache-owned fonts.
 
 ### Changed
 - **Version Lock**: AssemblyVersion, AssemblyFileVersion, manifest and the in-app display are unified at 1.2.1.
 - **EXIF Stripping (verified)**: Every save and clipboard exit already routes through a clean-Bitmap pixel redraw (`Flatten`), which carries no PropertyItems — exports contain no source EXIF metadata.
 - **Codebase Reorganization**: Sources are grouped by responsibility under `src/` — `Core/Capture`, `Core/StitchRedact`, `UI/ThemeMotion`, `UI/Views`, `Services`, `Assets` — with `Build.cmd` updated to match. No behavior changes.
 - **New Squircle Optical Mark**: The app icon is redrawn to the unified spec — squircle plate (diagonal obsidian gradient #1E2128 → #111318, 1px cold-silver inner highlight), a CNC-chamfered geometric J in pearl white (#F8FAFC → #DCE3EC), and an ice-blue focus dot (#38BDF8); rendered with 4× supersampling and shipped as a multi-resolution ICO (16–256). The build-time icon generator (`BrandMark`) produces the same mark.
-- **Font Stack Calibration**: The UI font stack is unified across scripts — `HarmonyOS Sans SC` → `MiSans` → `Microsoft YaHei UI` → `PingFang SC` → `Source Han Sans SC` → `Segoe UI` — so Latin and CJK share one typeface with aligned baselines where installed. `Segoe UI Variable` was dropped (variable fonts render soft under GDI+); titles at 20px and above take the Semibold weight. Line height remains 1.45×. Takes effect from the next build (v1.3.0); the shipped v1.2.0 binary still uses the previous stack.
+- **Font Stack Calibration**: The UI font stack is unified across scripts — `HarmonyOS Sans SC` → `MiSans` → `Microsoft YaHei UI` → `PingFang SC` → `Source Han Sans SC` → `Segoe UI` — so Latin and CJK share one typeface with aligned baselines where installed. `Segoe UI Variable` was dropped (variable fonts render soft under GDI+); titles at 20px and above take the Semibold weight. Line height remains 1.45×. Effective in this build; the shipped v1.2.0 binary still uses the previous stack.
 
 ## [1.2.0] - 2026-12-08
 

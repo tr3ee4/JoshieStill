@@ -1,4 +1,4 @@
-name: Release v1.2.1 (Pre-release)
+name: Release v1.2.1
 
 on:
   schedule:
@@ -31,33 +31,34 @@ jobs:
         run: |
           Compress-Archive -Path "JoshieStill.exe", "CHANGELOG.md" -DestinationPath "JoshieStill-v1.2.1-win-x64.zip" -Force
 
-      - name: Create GitHub Pre-release v1.2.1
+      - name: Create GitHub Release v1.2.1
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.1
-          name: Joshie Still v1.2.1 (Pre-release)
-          prerelease: true
+          name: Joshie Still v1.2.1
+          prerelease: false
           draft: false
           files: |
             JoshieStill.exe
             JoshieStill-v1.2.1-win-x64.zip
           body: |
-            ## Joshie Still v1.2.1（预发布版）
+            ## Joshie Still v1.2.1
 
-            本版本为 v1.2.1 专属预览界面与架构重整版，仍保持 100% 本地离线运行。
+            本版本为 v1.2.1 专属界面与架构重整版，仍保持 100% 本地离线运行。
 
             **更新要点**
 
             - **Squircle 4× 超采样新标**：黑曜光学取景标重绘（斜向烟熏渐变、45° CNC 倒角几何 J、冰蓝对焦微点），图标生成改为 4× 超采样 + 双三次缩放，边缘丝滑无锯齿。
             - **v1.2.1 · PREVIEW 专属界面**：头部品牌区双色精排标题与冰蓝 PREVIEW 胶囊徽标，三层卡片骨架与 A / L / S 三组立体键帽对齐。
-            - **Ctrl+Alt+S 工作台快捷键**：图片拼接工作台新增全局快捷键（默认 Ctrl+Alt+S，可在设置中改键；旧版自定义绑定自动迁移保留）。
+            - **Ctrl+Alt+S 工作台快捷键**：图片拼接工作台新增全局快捷键（默认 Ctrl+Alt+S，随预设方案切换；旧版自定义绑定自动迁移保留；设置页单独改键将在 v1.3.0 补齐）。
+            - **崩溃修复（正式版已包含）**：修复启动时快捷键注册数组越界（新增拼接动作后旧长度未同步）与主窗口重绘时缓存字体被误释放两处崩溃，均已在真机验证通过。
             - **EXIF 元数据剥离**：全部保存与剪贴板出口均经干净位图重绘拷贝像素，导出图像不携带源 EXIF 信息。
             - **单点联网更新桥接**：启动 3 秒后静默检查更新（仅在发现新版时提示），仓库地址锁定 tr3ee4/JoshieStill；除此之外全应用零网络请求。
             - **架构重整**：源码按 Core / UI / Services / Assets 模块化归位，功能零回退。
 
             ---
 
-            Joshie Still v1.2.1 (Pre-release) — new 4×-supersampled Squircle mark, PREVIEW home layout, Ctrl+Alt+S stitch shortcut, EXIF-stripped exports, silent update bridge, and a modular codebase reorganization. 100% local, as always.
+            Joshie Still v1.2.1 — new 4×-supersampled Squircle mark, PREVIEW home layout, Ctrl+Alt+S stitch shortcut, EXIF-stripped exports, silent update bridge, and a modular codebase reorganization. 100% local, as always.
 
             反馈 / Feedback: tr3ee4@gmail.com
 
