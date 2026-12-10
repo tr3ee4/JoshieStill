@@ -122,6 +122,10 @@ namespace JoshieStill
                 DrawLabel(e.Graphics, L.Stitch, 13, 10, 280, 26, 17, true, Theme.Text);
                 DrawLabel(e.Graphics, L.T("导入多图，调整接缝与设备栏", "Import images and adjust seams and device bars"),
                     13, 39, 369, 19, 12, false, Theme.Muted);
+                // v1.2.1: complete the A / L / S keycap sequence under the studio button.
+                string[] caps = hotkeys.Get(ShortcutAction.Stitch).Caps(false);
+                int kx = Math.Max(S(8), stitchCard.Width - S(12) - Keycaps.Width(caps, Dpi, true));
+                Keycaps.Draw(e.Graphics, caps, kx, S(45), Dpi, true);
             };
             stitchButton = Look.Button(() => L.T("打开拼接工作台", "Open Studio"), delegate { OpenStudio(); }, false);
             stitchButton.MiniGlyph = "StitchV";
@@ -215,7 +219,7 @@ namespace JoshieStill
             Place(regionButton, 12, 69, 246, 34);
             Place(longButton, 12, 69, 246, 34);
             Place(stitchCard, 16, 251, 552, 68);
-            Place(stitchButton, 388, 16, 152, 34);
+            Place(stitchButton, 388, 10, 152, 34);
             Place(openButton, 16, 330, 122, 34);
             Place(aboutButton, 145, 330, 78, 34);
             Place(closeButton, 532, 22, 34, 32);
@@ -253,6 +257,21 @@ namespace JoshieStill
             base.OnPaint(e);
             BrandMark.Draw(e.Graphics, new Rectangle(S(24), S(22), S(48), S(48)), false, true);
             DrawLabel(e.Graphics, L.Brand, 83, 19, 356, 35, 29, true, Theme.Text);
+            // v1.2.1 PREVIEW badge: ice-blue capsule right after the brand title.
+            using (Font titleFont = Look.Font(29, Dpi, true, false))
+            using (Font badgeFont = Look.Font(11, Dpi, true, true))
+            {
+                string badge = L.Version + " · PREVIEW";
+                int titleWidth = TextRenderer.MeasureText(L.Brand, titleFont).Width;
+                int badgeWidth = TextRenderer.MeasureText(badge, badgeFont).Width + S(16);
+                var badgeRect = new RectangleF(S(83) + titleWidth + S(10), S(26), badgeWidth, S(22));
+                using (var path = GlassPaint.Round(badgeRect, S(11)))
+                using (var fill = new SolidBrush(Color.FromArgb(31, Theme.Rgb(0x38BDF8))))
+                    e.Graphics.FillPath(fill, path);
+                TextRenderer.DrawText(e.Graphics, badge, badgeFont, Rectangle.Round(badgeRect),
+                    Theme.Dark ? Theme.Rgb(0x38BDF8) : Theme.Rgb(0x0284C7),
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
             DrawLabel(e.Graphics, L.T("截图、标注、贴图", "Capture, annotate, and pin"), 84, 54, 345, 20, 13, false, Theme.Muted);
             string text = hotkeys.Unavailable == 0
                 ? L.T("剪贴板贴图", "Pin clipboard image") + (hotkeys.Get(ShortcutAction.ClipboardPin).Disabled ? "" :
