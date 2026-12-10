@@ -156,6 +156,7 @@ namespace JoshieStill
             MenuShortcut(ShortcutAction.Scroll, () => L.T("滚动长截图", "Scrolling Capture"), ToggleLong);
             MenuShortcut(ShortcutAction.ClipboardPin, () => L.T("剪贴板贴图", "Pin Clipboard Image"), PinClipboard);
             var cancelScroll = MenuShortcut(ShortcutAction.CancelScroll, () => L.T("取消长截图", "Cancel Scroll Capture"), () => { if (session != null) session.Cancel(); });
+            MenuShortcut(ShortcutAction.Stitch, () => L.T("图片拼接", "Image Stitching"), OpenStudio);
             trayMenu.Opening += delegate { cancelScroll.Enabled = session != null; };
             trayMenu.Add(() => L.Open, delegate { OpenImage(this); });
             trayMenu.Add(() => L.Stitch, OpenStudio);
@@ -306,6 +307,7 @@ namespace JoshieStill
                 case ShortcutAction.Scroll: ToggleLong(); break;
                 case ShortcutAction.ClipboardPin: PinClipboard(); break;
                 case ShortcutAction.CancelScroll: if (session != null) session.Cancel(); break;
+                case ShortcutAction.Stitch: OpenStudio(); break;
             }
         }
 

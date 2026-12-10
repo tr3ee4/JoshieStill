@@ -143,21 +143,13 @@ cd JoshieStill
 JoshieStill/
 ├─ Build.cmd                  # 一键构建（生成图标 + csc 编译）
 ├─ src/
-│  ├─ Desktop.cs              # 入口、托盘、主窗口
-│  ├─ CaptureSelection.cs     # 区域选区 + 快捷截图栏
-│  ├─ CaptureClipboard.cs     # 剪贴板快照 / 预复制 / 还原
-│  ├─ ScrollCapture.cs        # 滚动长截图
-│  ├─ Editor.cs / EditorChrome.cs / EditorEffects.cs   # 标注编辑器、命令栏、效果
-│  ├─ StitchStudio.cs / StitchImaging.cs / StitchPreview.cs  # 拼接工作室、引擎、接缝预览
-│  ├─ PrivacyDetector.cs / PrivacyVision.cs / PrivacyReview.cs / PrivacyNotice.cs
-│  │                          # 离线 OCR+CV 脱敏、复核界面、隐私承诺卡
-│  ├─ UpdateChecker.cs        # 手动检查更新（GitHub Releases API）
-│  ├─ GlassControls.cs / GlassBackdrop.cs / ThemeTokens.cs / SecondarySymbols.cs
-│  │                          # 毛玻璃控件、主题与字体、矢量图标
-│  ├─ Hotkeys.cs / HotkeyRecorder.cs / SettingsDialog.cs / Locale.cs
-│  ├─ PinWindow.cs / TrayMenu.cs / BrandMark.cs / Motion.cs / Toast.cs / Imaging.cs
+│  ├─ Core/Capture/           # 区域选区 · 滚动长截图 · 剪贴板 · 图像基础
+│  ├─ Core/StitchRedact/      # 拼接引擎 · 离线脱敏检测 · CV 检测 · 效果引擎
+│  ├─ UI/ThemeMotion/         # 主题令牌 · 毛玻璃 · 控件 · 动效 · 矢量图标 · 双语
+│  ├─ UI/Views/               # 主窗口 · 编辑器 · 拼接工作室 · 贴图 · 托盘 · 设置 …
+│  ├─ Services/               # 全局快捷键 · 检查更新
+│  ├─ Assets/                 # BrandMark（图标生成器）· JoshieStill.ico
 │  ├─ app.manifest / app.config
-│  └─ JoshieStill.ico
 ├─ README.md / README.zh-CN.md / CHANGELOG.md / LICENSE
 ```
 

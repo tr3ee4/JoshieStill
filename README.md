@@ -146,23 +146,13 @@ cd JoshieStill
 JoshieStill/
 ├─ Build.cmd                  # one-click build (icon generation + csc)
 ├─ src/
-│  ├─ Desktop.cs              # entry point, tray, main window
-│  ├─ CaptureSelection.cs     # region selection + quick capture bar
-│  ├─ CaptureClipboard.cs     # clipboard snapshot / pre-copy / restore
-│  ├─ ScrollCapture.cs        # scrolling capture
-│  ├─ Editor.cs / EditorChrome.cs / EditorEffects.cs
-│  │                          # annotation editor, command bar, effects
-│  ├─ StitchStudio.cs / StitchImaging.cs / StitchPreview.cs
-│  │                          # stitching studio, engine, seam preview
-│  ├─ PrivacyDetector.cs / PrivacyVision.cs / PrivacyReview.cs / PrivacyNotice.cs
-│  │                          # offline OCR+CV redaction, review UI, promise card
-│  ├─ UpdateChecker.cs        # manual update check (GitHub Releases API)
-│  ├─ GlassControls.cs / GlassBackdrop.cs / ThemeTokens.cs / SecondarySymbols.cs
-│  │                          # glass UI, themes & typography, vector icons
-│  ├─ Hotkeys.cs / HotkeyRecorder.cs / SettingsDialog.cs / Locale.cs
-│  ├─ PinWindow.cs / TrayMenu.cs / BrandMark.cs / Motion.cs / Toast.cs / Imaging.cs
+│  ├─ Core/Capture/           # CaptureSelection · ScrollCapture · CaptureClipboard · Imaging
+│  ├─ Core/StitchRedact/      # StitchImaging · PrivacyDetector · PrivacyVision · EditorEffects
+│  ├─ UI/ThemeMotion/         # ThemeTokens · GlassBackdrop · GlassControls · Motion · SecondarySymbols · Locale
+│  ├─ UI/Views/               # Desktop · Editor · StitchStudio · PinWindow · TrayMenu · Settings · Toast …
+│  ├─ Services/               # Hotkeys · UpdateChecker
+│  ├─ Assets/                 # BrandMark (icon generator) · JoshieStill.ico
 │  ├─ app.manifest / app.config
-│  └─ JoshieStill.ico
 ├─ README.md / README.zh-CN.md / CHANGELOG.md / LICENSE
 ```
 

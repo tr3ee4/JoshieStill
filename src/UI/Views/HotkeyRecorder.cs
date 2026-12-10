@@ -122,6 +122,7 @@ namespace JoshieStill
                 case ShortcutAction.Region: return L.T("区域截图", "Region capture");
                 case ShortcutAction.Scroll: return L.T("开始 / 完成长截图", "Start / finish scroll capture");
                 case ShortcutAction.ClipboardPin: return L.T("剪贴板贴图", "Pin clipboard image");
+                case ShortcutAction.Stitch: return L.T("图片拼接工作台", "Stitch studio");
                 default: return L.T("取消长截图", "Cancel scroll capture");
             }
         }

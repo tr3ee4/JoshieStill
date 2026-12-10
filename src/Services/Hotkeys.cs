@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace JoshieStill
 {
-    internal enum ShortcutAction { Region, Scroll, ClipboardPin, CancelScroll }
+    internal enum ShortcutAction { Region, Scroll, ClipboardPin, CancelScroll, Stitch }
 
     [Flags]
     internal enum Modifiers { None = 0, Alt = 1, Ctrl = 2, Shift = 4, Win = 8 }
@@ -285,9 +285,9 @@ namespace JoshieStill
 
         internal static Shortcut[] Preset(int index)
         {
-            if (index == 1) return Create(Modifiers.Alt, Keys.Q, Keys.W, Keys.E, Keys.R);
-            if (index == 2) return Create(Modifiers.None, Keys.F1, Keys.F2, Keys.F3, Keys.F4);
-            return Create(Modifiers.Ctrl | Modifiers.Alt, Keys.A, Keys.L, Keys.P, Keys.K);
+            if (index == 1) return Create(Modifiers.Alt, Keys.Q, Keys.W, Keys.E, Keys.R, Keys.T);
+            if (index == 2) return Create(Modifiers.None, Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5);
+            return Create(Modifiers.Ctrl | Modifiers.Alt, Keys.A, Keys.L, Keys.P, Keys.K, Keys.S);
         }
 
         private static Shortcut[] Create(Modifiers mods, params Keys[] keys)
@@ -302,7 +302,7 @@ namespace JoshieStill
 
         internal static bool TryRead(string raw, out Shortcut[] values)
         {
-            values = new Shortcut[4];
+            values = new Shortcut[Actions.Length];
             if (String.IsNullOrEmpty(raw)) return false;
             var seen = new HashSet<ShortcutAction>();
             foreach (string line in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
@@ -314,8 +314,13 @@ namespace JoshieStill
                     !seen.Add(action) || !Shortcut.TryParse(entry[1], out chord)) return false;
                 values[(int)action] = chord;
             }
+            // Migration: settings written before the Stitch action existed hold only 4 entries;
+            // accept them and fill Stitch with its preset default instead of discarding all bindings.
+            if (seen.Count == Actions.Length - 1 && !seen.Contains(ShortcutAction.Stitch))
+                values[(int)ShortcutAction.Stitch] = Preset(0)[(int)ShortcutAction.Stitch];
+            else if (seen.Count != Actions.Length) return false;
             var active = values.Where(chord => !chord.Disabled).ToArray();
-            return seen.Count == Actions.Length && active.Distinct().Count() == active.Length;
+            return active.Distinct().Count() == active.Length;
         }
 
         private static bool SettingsError(Exception error)

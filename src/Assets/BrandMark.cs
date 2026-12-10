@@ -12,18 +12,16 @@ namespace JoshieStill
         [DllImport("user32.dll")]
         private static extern bool DestroyIcon(IntPtr icon);
 
+        // Squircle optical mark, drawn on a 100-unit grid (= 44px master × 100/44):
+        // plate radius 25 (≈11px), J stem 10.2 wide (≈4.5px) with a 45° CNC chamfer,
+        // hook arc outer diameter 31.8 (≈14px), focus dot 7.3 (≈3.2px) ice blue #38BDF8.
         private static GraphicsPath Plate()
         {
             var p = new GraphicsPath();
-            p.StartFigure();
-            p.AddLine(24, 2, 76, 2);
-            p.AddBezier(76, 2, 91, 2, 98, 9, 98, 24);
-            p.AddLine(98, 24, 98, 76);
-            p.AddBezier(98, 76, 98, 91, 91, 98, 76, 98);
-            p.AddLine(76, 98, 24, 98);
-            p.AddBezier(24, 98, 9, 98, 2, 91, 2, 76);
-            p.AddLine(2, 76, 2, 24);
-            p.AddBezier(2, 24, 2, 9, 9, 2, 24, 2);
+            p.AddArc(2, 2, 50, 50, 180, 90);
+            p.AddArc(48, 2, 50, 50, 270, 90);
+            p.AddArc(48, 48, 50, 50, 0, 90);
+            p.AddArc(2, 48, 50, 50, 90, 90);
             p.CloseFigure();
             return p;
         }
@@ -31,11 +29,16 @@ namespace JoshieStill
         private static GraphicsPath Letter()
         {
             var p = new GraphicsPath();
-            p.AddLine(73, 20, 73, 57);
-            p.AddArc(24, 33, 49, 49, 0, 164);
-            p.AddLine(25, 64, 36, 60);
-            p.AddArc(36, 45, 25, 25, 164, -164);
-            p.AddLine(61, 57, 61, 25);
+            p.StartFigure();
+            p.AddLine(70, 23.9F, 70, 65.9F);                    // stem right edge, down to arc start
+            p.AddArc(38.2F, 50, 31.8F, 31.8F, 0, 180);          // outer hook arc through the bottom
+            p.AddLine(38.2F, 65.9F, 38.2F, 58);                 // hook tip rises
+            p.AddLine(38.2F, 58, 48.4F, 58);                    // tip top edge
+            p.AddLine(48.4F, 58, 48.4F, 65.9F);                 // down to inner arc
+            p.AddArc(48.4F, 60.2F, 11.4F, 11.4F, 180, -180);    // inner hook arc back
+            p.AddLine(59.8F, 65.9F, 59.8F, 18.2F);              // stem left edge up
+            p.AddLine(59.8F, 18.2F, 64.3F, 18.2F);              // top edge
+            p.AddLine(64.3F, 18.2F, 70, 23.9F);                 // 45° chamfer
             p.CloseFigure();
             return p;
         }
@@ -53,8 +56,8 @@ namespace JoshieStill
                 {
                     using (var plate = Plate())
                     using (var tint = new LinearGradientBrush(new Rectangle(0, 0, 100, 100),
-                        Theme.Rgb(0x2E2E33), Theme.Rgb(0x141417), LinearGradientMode.Vertical))
-                    using (var edge = new Pen(Color.FromArgb(178, Color.Black), 0.85F))
+                        Theme.Rgb(0x1E2128), Theme.Rgb(0x111318), LinearGradientMode.ForwardDiagonal))
+                    using (var edge = new Pen(Color.FromArgb(31, Color.White), 100F / bounds.Width))
                     {
                         g.FillPath(tint, plate);
                         g.DrawPath(edge, plate);
@@ -77,7 +80,8 @@ namespace JoshieStill
 
                 using (var letter = Letter())
                 {
-                    RectangleF focus = new RectangleF(43, 22, tray ? 10 : 8, tray ? 10 : 8);
+                    // Focus dot: 7.3 units (≈3.2px on the 44 grid), above-left of the J stem.
+                    RectangleF focus = tray ? new RectangleF(46, 6, 10, 10) : new RectangleF(48.4F, 7.4F, 7.3F, 7.3F);
                     if (optical)
                     {
                         for (int i = 11; i >= 2; i -= 3)
@@ -86,17 +90,29 @@ namespace JoshieStill
                                 { LineJoin = LineJoin.Round })
                             {
                                 g.DrawPath(glow, letter);
-                                g.DrawEllipse(glow, focus);
                             }
                         }
                     }
-                    Color upper = tray && !darkTaskbar ? Theme.Rgb(0x242428) : Color.White;
-                    Color lower = tray ? upper : Theme.Rgb(0xDCE6FF);
-                    using (var ice = new LinearGradientBrush(new Rectangle(0, 19, 100, 64),
+                    Color upper = tray && !darkTaskbar ? Theme.Rgb(0x242428) : Theme.Rgb(0xF8FAFC);
+                    Color lower = tray ? upper : Theme.Rgb(0xDCE3EC);
+                    using (var ice = new LinearGradientBrush(new Rectangle(0, 18, 100, 64),
                         upper, lower, LinearGradientMode.Vertical))
                     {
                         g.FillPath(ice, letter);
-                        g.FillEllipse(ice, focus);
+                        if (tray) g.FillEllipse(ice, focus);
+                    }
+                    if (!tray)
+                    {
+                        if (optical)
+                        {
+                            for (int i = 9; i >= 3; i -= 3)
+                            {
+                                using (var halo = new Pen(Color.FromArgb(12, Theme.Rgb(0x38BDF8)), i)
+                                    { LineJoin = LineJoin.Round })
+                                    g.DrawEllipse(halo, focus);
+                            }
+                        }
+                        using (var dot = new SolidBrush(Theme.Rgb(0x38BDF8))) g.FillEllipse(dot, focus);
                     }
                 }
             }
@@ -105,10 +121,22 @@ namespace JoshieStill
 
         private static Bitmap Render(int size, bool tray, bool dark)
         {
+            // 4× supersampling: draw on a 4× canvas, then bicubic-downscale to the target
+            // size so arcs and the chamfer stay silk-smooth at every icon resolution.
+            const int ss = 4;
             var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
             try
             {
-                using (var g = Graphics.FromImage(bitmap)) Draw(g, new Rectangle(0, 0, size, size), tray, dark);
+                using (var canvas = new Bitmap(size * ss, size * ss, PixelFormat.Format32bppArgb))
+                {
+                    using (var cg = Graphics.FromImage(canvas)) Draw(cg, new Rectangle(0, 0, size * ss, size * ss), tray, dark);
+                    using (var g = Graphics.FromImage(bitmap))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        g.DrawImage(canvas, new Rectangle(0, 0, size, size));
+                    }
+                }
                 return bitmap;
             }
             catch { bitmap.Dispose(); throw; }
