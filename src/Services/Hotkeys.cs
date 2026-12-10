@@ -116,7 +116,7 @@ namespace JoshieStill
         private const string ValueName = "GlobalShortcuts";
         internal static readonly ShortcutAction[] Actions = (ShortcutAction[])Enum.GetValues(typeof(ShortcutAction));
         private Shortcut[] shortcuts = Preset(0);
-        private readonly bool[] registered = new bool[4], priorStatus = new bool[4];
+        private readonly bool[] registered = new bool[Actions.Length], priorStatus = new bool[Actions.Length];
         private readonly Func<IntPtr, int, Shortcut, int> register;
         private readonly Action<IntPtr, int> unregister;
         private readonly Action<string> save;
