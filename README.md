@@ -163,6 +163,12 @@ JoshieStill/
 - **v1.3.0 — planned for 2027-02-04 / 计划 2027 年 2 月 4 日发布**（unified cross-platform release; v1.3.0-alpha.1 in testing / 全端统一版本，v1.3.0-alpha.1 测试中）
 - **Android client — postponed for further testing, expected February 2027 / 因测试暂缓，预计 2027 年 2 月推出**
 
+> **A note on what follows v1.3.0 / 关于 v1.3.0 之后**
+>
+> v1.3.0 is planned as the release where Joshie Still's feature set is **complete and settled** — region and scrolling capture, stitching, redaction, pinning, and the unified visual system all in their final form. After v1.3.0 ships, development will **pause for an extended period**: the next update is expected **no sooner than 120–180 days later** (mid-2027 at the earliest), and will focus on maintenance and compatibility rather than new features. v1.3.0 is the version to settle on for the long term.
+>
+> v1.3.0 将是 Joshie Still **功能基本完善、整体成型**的定稿版本：框选与滚动截图、拼接、脱敏、贴图与全端统一视觉体系都将在这一版收齐。v1.3.0 发布之后，开发会**暂停较长一段时间**：下一次更新预计**至少在 120–180 天之后**（不早于 2027 年年中），且以维护与兼容为主，不再堆新功能。可以把 v1.3.0 当作长期使用的稳定版。
+
 <a id="contact"></a>
 
 ## 📬 Contact / 联络与协议

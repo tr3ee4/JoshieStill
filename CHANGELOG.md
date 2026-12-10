@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Notes
+- **v1.3.0 (planned 2027-02-04)** is the settling release: the feature set is considered complete. After v1.3.0, updates pause for an extended period — the next release is expected no sooner than 120–180 days later and will be maintenance-focused.
+
 ## [1.2.1] - 2026-12-10 (Pre-release)
 
 ### Added

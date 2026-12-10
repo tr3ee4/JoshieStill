@@ -160,6 +160,12 @@ JoshieStill/
 - **v1.3.0 — 计划 2027 年 2 月 4 日发布**（全端统一版本，v1.3.0-alpha.1 测试中）
 - **Android 客户端 — 因测试原因暂缓，预计 2027 年 2 月正式推出**
 
+> **关于 v1.3.0 之后**
+>
+> v1.3.0 将是 Joshie Still **功能基本完善、整体成型**的定稿版本：框选与滚动截图、拼接、脱敏、贴图与全端统一视觉体系都将在这一版收齐。v1.3.0 发布之后，开发会**暂停较长一段时间**：下一次更新预计**至少在 120–180 天之后**（不早于 2027 年年中），且以维护与兼容为主，不再堆新功能。可以把 v1.3.0 当作长期使用的稳定版。
+>
+> After v1.3.0 ships, development will pause for an extended period — the next update is expected no sooner than 120–180 days later (mid-2027 at the earliest), focused on maintenance rather than new features. v1.3.0 is the version to settle on for the long term.
+
 <a id="contact"></a>
 
 ## 📬 联络与协议 / Contact
